@@ -1,0 +1,22 @@
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+  command = ""
+
+[[redirects]]
+  from = "/api/building"
+  to = "/.netlify/functions/building"
+  status = 200
+
+[[redirects]]
+  from = "/api/suggest"
+  to = "/.netlify/functions/suggest"
+  status = 200
+
+[[redirects]]
+  from = "/api/buildingByPoint"
+  to = "/.netlify/functions/buildingByPoint"
+  status = 200
+
+[functions]
+  node_bundler = "esbuild"

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Päikeseprofiil</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: auto;
+    }
+    body {
+      background: #fff;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: #1a1a1a;
+    }
+    #canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+    }
+    /* Result bubbles – floating in background */
+    .bubbles {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .bubbles .bubble {
+      pointer-events: auto;
+      position: absolute;
+      padding: 0.5rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      color: #333;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(253, 224, 71, 0.5);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+      white-space: nowrap;
+      cursor: pointer;
+      transition: box-shadow 0.2s, transform 0.2s, border-color 0.2s;
+      will-change: transform;
+    }
+    .bubbles .bubble:hover {
+      border-color: rgba(253, 224, 71, 0.75);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.06);
+      transform: scale(1.02);
+    }
+    .bubbles .bubble .address { font-weight: 500; color: #1a1a1a; }
+    .bubbles .bubble .hours { color: #666; }
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(4px, -6px); }
+      50% { transform: translate(-3px, 4px); }
+      75% { transform: translate(5px, 3px); }
+    }
+    .bubbles .bubble {
+      animation: float 6s ease-in-out infinite;
+    }
+    .bubbles .bubble:hover {
+      animation: none;
+    }
+
+    /* Three main components */
+    .content {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12vh 5vw 16vh;
+    }
+    .panel {
+      max-width: 420px;
+      width: 100%;
+      background: #fef08a;
+      color: #1a1a1a;
+      padding: 1.5rem 1.5rem 2rem;
+      border-radius: 12px;
+      clip-path: polygon(
+        0 0, 2.5% 12px, 5% 0, 7.5% 12px, 10% 0, 12.5% 12px, 15% 0, 17.5% 12px, 20% 0, 22.5% 12px, 25% 0,
+        27.5% 12px, 30% 0, 32.5% 12px, 35% 0, 37.5% 12px, 40% 0, 42.5% 12px, 45% 0, 47.5% 12px, 50% 0,
+        52.5% 12px, 55% 0, 57.5% 12px, 60% 0, 62.5% 12px, 65% 0, 67.5% 12px, 70% 0, 72.5% 12px, 75% 0,
+        77.5% 12px, 80% 0, 82.5% 12px, 85% 0, 87.5% 12px, 90% 0, 92.5% 12px, 95% 0, 97.5% 12px, 100% 0,
+        100% 100%, 97.5% calc(100% - 12px), 95% 100%, 92.5% calc(100% - 12px), 90% 100%, 87.5% calc(100% - 12px), 85% 100%, 82.5% calc(100% - 12px), 80% 100%,
+        77.5% calc(100% - 12px), 75% 100%, 72.5% calc(100% - 12px), 70% 100%, 67.5% calc(100% - 12px), 65% 100%, 62.5% calc(100% - 12px), 60% 100%,
+        57.5% calc(100% - 12px), 55% 100%, 52.5% calc(100% - 12px), 50% 100%, 47.5% calc(100% - 12px), 45% 100%, 42.5% calc(100% - 12px), 40% 100%,
+        37.5% calc(100% - 12px), 35% 100%, 32.5% calc(100% - 12px), 30% 100%, 27.5% calc(100% - 12px), 25% 100%, 22.5% calc(100% - 12px), 20% 100%,
+        17.5% calc(100% - 12px), 15% 100%, 12.5% calc(100% - 12px), 10% 100%, 7.5% calc(100% - 12px), 5% 100%, 2.5% calc(100% - 12px), 0 100%
+      );
+    }
+    .component {
+      margin-bottom: 0;
+    }
+    .component h2 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #1a1a1a;
+      margin: 0 0 0.75rem 0;
+    }
+    .component p {
+      font-size: 1rem;
+      line-height: 1.55;
+      margin: 0 0 1rem 0;
+      color: #333;
+      background: transparent;
+      padding: 0;
+      border-radius: 0;
+    }
+    .component p:last-of-type {
+      margin-bottom: 1.25rem;
+    }
+    .address-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    .address-row input {
+      flex: 1;
+      padding: 0.65rem 1rem;
+      font-size: 1rem;
+      color: #1a1a1a;
+      background: #fff;
+      border: 1px solid #ca8a04;
+      border-radius: 8px;
+      outline: none;
+    }
+    .address-row input::placeholder {
+      color: #737373;
+    }
+    .address-row input:focus {
+      border-color: #a16207;
+    }
+    .address-row button {
+      padding: 0.65rem 1.25rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #1a1a1a;
+      background: #fff;
+      border: 1px solid #ca8a04;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .address-row button:hover {
+      background: #fef9c3;
+    }
+    .or-map {
+      margin-top: 0;
+      margin-bottom: 0;
+      padding-top: 0;
+      text-align: left;
+    }
+    .or-map a {
+      font-size: 0.875rem;
+      color: #57534e;
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+      transition: color 0.15s;
+    }
+    .or-map a:hover {
+      color: #1a1a1a;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas">
+    <div class="bubbles" id="bubbles"></div>
+  </div>
+
+  <main class="content">
+    <div class="panel">
+      <section class="component" aria-labelledby="heading-purpose">
+        <h2 id="heading-purpose">Miks see tööriist?</h2>
+        <p>Iga kinnisvarakuulutus ütleb: „Korter on valgusküllane!“</p>
+        <p>Kui sulle ainult sõnast ei piisa, saate mõne klikiga analüüsi korteri valgustingimustest.</p>
+        <form class="address-row" id="addressForm" action="sun.html" method="get">
+          <input type="text" name="address" id="address" placeholder="Alustamiseks sisesta aadress" autocomplete="off" enterkeyhint="go" required>
+          <button type="submit">Näita</button>
+        </form>
+        <p class="or-map"><a href="sun.html">Või vali hoone kaardilt</a></p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const bubblesEl = document.getElementById('bubbles');
+
+      // Spoofed result bubbles: "Address – raw sunlight (h)"
+      const spoofedResults = [
+        { address: 'Raua 24', hours: 1500 },
+        { address: 'Tartu mnt 1', hours: 1180 },
+        { address: 'Pärnu mnt 10', hours: 1420 },
+        { address: 'Vana-Posti 8', hours: 920 },
+        { address: 'Narva mnt 7', hours: 1650 },
+        { address: 'Kadriorg', hours: 1320 },
+        { address: 'Telliskivi 60', hours: 1080 },
+        { address: 'Lauteri 3', hours: 1560 },
+      ];
+
+      spoofedResults.forEach(function (item, i) {
+        const bubble = document.createElement('button');
+        bubble.type = 'button';
+        bubble.className = 'bubble';
+        bubble.setAttribute('data-address', item.address);
+        bubble.setAttribute('data-hours', item.hours);
+        bubble.innerHTML = '<span class="address">' + item.address + '</span> – <span class="hours">' + item.hours + 'h</span> ☀️';
+        bubble.style.left = (8 + (i * 11) % 84) + '%';
+        bubble.style.top = (12 + (i * 13) % 76) + '%';
+        bubble.style.animationDelay = (i * 0.7) + 's';
+        bubble.addEventListener('click', function () {
+          // Placeholder: when we have real data, show analysis result (e.g. modal or panel)
+          alert(item.address + ': ' + item.hours + 'h aastas (analüüs tuleb hiljem)');
+        });
+        bubblesEl.appendChild(bubble);
+      });
+    })();
+  </script>
+</body>
+</html>

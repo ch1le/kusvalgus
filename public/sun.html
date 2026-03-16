@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hoone päikeseprofiil</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #fff;
+      color: #1a1a1a;
+    }
+    #map {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+    /* Parent for the two panels – same idea as first page .content but fixed at top */
+    .panel-wrapper {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: 420px;
+      width: min(420px, 100% - 24px);
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      z-index: 10;
+    }
+    /* Panel: first has zigzag top + straight bottom; second has straight top + zigzag bottom (no dividing zigzag) */
+    .panel {
+      max-width: 420px;
+      width: 100%;
+      background: #fef08a;
+      color: #1a1a1a;
+      padding: 1.5rem 1.5rem 8px;
+      border-radius: 12px;
+    }
+    .panel-wrapper > .panel:last-child {
+      padding-bottom: 2rem;
+    }
+    .panel-wrapper > *:last-child > .panel {
+      padding-bottom: 2rem;
+    }
+    .panel-wrapper > .panel {
+      clip-path: polygon(
+        0 0, 2.5% 12px, 5% 0, 7.5% 12px, 10% 0, 12.5% 12px, 15% 0, 17.5% 12px, 20% 0, 22.5% 12px, 25% 0,
+        27.5% 12px, 30% 0, 32.5% 12px, 35% 0, 37.5% 12px, 40% 0, 42.5% 12px, 45% 0, 47.5% 12px, 50% 0,
+        52.5% 12px, 55% 0, 57.5% 12px, 60% 0, 62.5% 12px, 65% 0, 67.5% 12px, 70% 0, 72.5% 12px, 75% 0,
+        77.5% 12px, 80% 0, 82.5% 12px, 85% 0, 87.5% 12px, 90% 0, 92.5% 12px, 95% 0, 97.5% 12px, 100% 0,
+        100% 100%, 0 100%, 0 0
+      );
+    }
+    /* Last-visible panel block: straight top, zigzag bottom (class toggled in JS so hidden step3 doesn’t steal :last-child) */
+    .panel-wrapper > .panel-step2-wrap.is-last-panel > .panel {
+      clip-path: polygon(
+        0 0, 100% 0, 100% 100%, 97.5% calc(100% - 12px), 95% 100%, 92.5% calc(100% - 12px), 90% 100%, 87.5% calc(100% - 12px), 85% 100%, 82.5% calc(100% - 12px), 80% 100%,
+        77.5% calc(100% - 12px), 75% 100%, 72.5% calc(100% - 12px), 70% 100%, 67.5% calc(100% - 12px), 65% 100%, 62.5% calc(100% - 12px), 60% 100%,
+        57.5% calc(100% - 12px), 55% 100%, 52.5% calc(100% - 12px), 50% 100%, 47.5% calc(100% - 12px), 45% 100%, 42.5% calc(100% - 12px), 40% 100%,
+        37.5% calc(100% - 12px), 35% 100%, 32.5% calc(100% - 12px), 30% 100%, 27.5% calc(100% - 12px), 25% 100%, 22.5% calc(100% - 12px), 20% 100%,
+        17.5% calc(100% - 12px), 15% 100%, 12.5% calc(100% - 12px), 10% 100%, 7.5% calc(100% - 12px), 5% 100%, 2.5% calc(100% - 12px), 0 100%, 0 0
+      );
+      position: relative;
+      border-radius: 0 0 12px 12px;
+    }
+    .panel-wrapper > .panel:not(:last-child) {
+      border-radius: 12px 12px 0 0;
+      position: relative;
+    }
+    .panel-wrapper > .panel:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      left: 1.5rem;
+      right: 1.5rem;
+      bottom: 0;
+      height: 1px;
+      background: rgba(0,0,0,0.2);
+    }
+    /* Divider only on non-last-visible panels (class toggled in JS) */
+    .panel-wrapper > .panel-step2-wrap:not(.is-last-panel) > .panel {
+      position: relative;
+    }
+    .panel-wrapper > .panel-step2-wrap:not(.is-last-panel) > .panel::after {
+      content: "";
+      position: absolute;
+      left: 1.5rem;
+      right: 1.5rem;
+      bottom: 0;
+      height: 1px;
+      background: rgba(0,0,0,0.2);
+    }
+    .panel-wrapper > *:not(:first-child):not(:last-child) .panel {
+      border-radius: 0;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+      padding-top: 8px;
+    }
+    .panel-step2-wrap {
+      position: relative;
+      z-index: 1;
+    }
+    .panel h2 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #1a1a1a;
+      margin: 0 0 0.5rem 0;
+    }
+    .panel p {
+      margin: 0 0 0.75rem 0;
+      font-size: 1rem;
+      line-height: 1.5;
+      color: #333;
+    }
+    .row {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+      margin-bottom: 1rem;
+      align-items: center;
+    }
+    .row input[type="text"] {
+      flex: 1;
+      padding: 0.65rem 1rem;
+      font-size: 1rem;
+      color: #1a1a1a;
+      background: #fff;
+      border: 1px solid #ca8a04;
+      border-radius: 8px;
+      outline: none;
+    }
+    .row input[type="text"]::placeholder {
+      color: #737373;
+    }
+    .row input[type="text"]:focus {
+      border-color: #a16207;
+    }
+    .row button {
+      padding: 0.65rem 1.25rem;
+      border-radius: 8px;
+      border: 1px solid #ca8a04;
+      background: #fff;
+      color: #1a1a1a;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    .row button:hover {
+      background: #fef9c3;
+    }
+    .row button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    #step1Block { }
+    #selectedBlock {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem 0.75rem;
+      padding: 0;
+      flex-wrap: wrap;
+    }
+    #selectedBlock .address-label {
+      font-size: 0.9rem;
+      color: #57534e;
+    }
+    #selectedBlock .address-name {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #1a1a1a;
+      flex: 1;
+      min-width: 0;
+    }
+    #selectedBlock .muuda-btn {
+      padding: 0.4rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #57534e;
+      background: transparent;
+      border: 1px solid #a16207;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    #selectedBlock .muuda-btn:hover {
+      background: #fef9c3;
+      color: #1a1a1a;
+    }
+    #selectedStep2Block {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem 0.75rem;
+      padding: 0;
+      flex-wrap: wrap;
+    }
+    #selectedStep2Block .sides-label {
+      font-size: 0.9rem;
+      color: #57534e;
+    }
+    #selectedStep2Block .sides-name {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #1a1a1a;
+      flex: 1;
+      min-width: 0;
+    }
+    #selectedStep2Block .muuda-btn {
+      padding: 0.4rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #57534e;
+      background: transparent;
+      border: 1px solid #a16207;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    #selectedStep2Block .muuda-btn:hover {
+      background: #fef9c3;
+      color: #1a1a1a;
+    }
+    #windowStep p {
+      margin-bottom: 0.75rem;
+    }
+    #windowStep .cta-sun {
+      width: 100%;
+      padding: 0.65rem 1.25rem;
+      border-radius: 8px;
+      border: none;
+      background: #1a1a1a;
+      color: #f5f5f5;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #windowStep .cta-sun:hover {
+      background: #333;
+    }
+    .message {
+      margin-top: 0.5rem;
+      font-size: 0.875rem;
+      color: #57534e;
+    }
+    .message.error { color: #b91c1c; }
+    .stats {
+      margin-top: 0.25rem;
+      font-size: 0.875rem;
+      color: #333;
+      white-space: normal;
+    }
+    .window-toggle { background: none; border: none; }
+    .window-toggle-dot:hover { filter: brightness(1.1); }
+    .window-toggle-sun:hover { filter: drop-shadow(0 0 2px #fff) brightness(1.15); }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div class="panel-wrapper">
+    <div class="panel">
+      <div id="step1Block">
+        <h2>Vali hoone</h2>
+        <p>1. Sisesta aadress (nt. Raua 24) ja vajuta „Näita“ – kaart zoombib hoonele ja tõstab selle esile. Või klõpsa otse kaardil hoonet.</p>
+        <div class="row">
+          <input
+            type="text"
+            id="address"
+            placeholder="Alustamiseks sisesta aadress"
+            autocomplete="off"
+            enterkeyhint="search"
+          >
+          <button type="button" id="search">Näita</button>
+        </div>
+      </div>
+      <div id="selectedBlock" style="display:none;">
+        <span class="address-label">Aadress:</span>
+        <span id="selectedAddress" class="address-name"></span>
+        <button type="button" id="muudaBtn" class="muuda-btn">muuda</button>
+      </div>
+      <div id="msg" class="message"></div>
+      <div id="stats" class="stats"></div>
+    </div>
+
+    <div id="panelStep2Wrap" class="panel-step2-wrap" style="display:none;">
+      <div id="panelStep2" class="panel">
+        <div id="step2Block">
+          <div id="windowStep">
+            <p><strong>2. Vali küljed, kus on aknad.</strong> Klõpsa kaardil külje märgistuse peal (tühi ring = külg, päike = aknad sellel küljel).</p>
+            <button type="button" id="calcSunBtn" class="cta-sun">Kinnita valik</button>
+            <div id="windowStepMsg" class="message"></div>
+          </div>
+        </div>
+        <div id="selectedStep2Block" style="display:none;">
+          <span class="sides-label">Valgus:</span>
+          <span id="selectedSidesLabel" class="sides-name"></span>
+          <button type="button" id="muudaStep2Btn" class="muuda-btn">muuda</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:0.35rem;margin-top:0.75rem;">
+          <input type="date" id="date" style="padding:0.4rem 0.6rem;border-radius:8px;border:1px solid #e5e5e5;font-size:0.85rem;width:auto;">
+          <label for="timeSlider" style="font-size:0.8rem;color:#57534e;display:flex;align-items:center;gap:0.4rem;">
+            <span id="timeLabel">Kell: nüüd</span>
+          </label>
+          <input type="range" id="timeSlider" min="0" max="1" step="0.01" value="0" style="width:100%;">
+        </div>
+      </div>
+    </div>
+
+    <div id="panelStep3Wrap" class="panel-step2-wrap" style="display:none;">
+      <div class="panel">
+        <p><strong>3. Kui palju päikest?</strong></p>
+        <p id="sunSummaryLine" class="panel-placeholder"></p>
+        <ul id="sunQuadrants" style="list-style:none;padding:0;margin:0.5rem 0 0 0;font-size:0.875rem;color:#444;">
+          <li id="sunQMorningNoon"></li>
+          <li id="sunQAfternoon"></li>
+          <li id="sunQEvening"></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://unpkg.com/proj4@2.10.0/dist/proj4.js"></script>
+  <script src="https://unpkg.com/suncalc@1.9.0/suncalc.js"></script>
+  <script src="sun.js"></script>
+</body>
+</html>

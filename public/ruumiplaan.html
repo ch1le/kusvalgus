@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ruumiplaan – korteri tunnetamine</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #000;
+      color: #111827;
+    }
+    #map {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+    .panel {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      width: min(320px, calc(100vw - 48px));
+      background: rgba(255,255,255,0.96);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.25);
+      z-index: 10;
+    }
+    .panel h1 {
+      margin: 0 0 4px 0;
+      font-size: 16px;
+    }
+    .panel p {
+      margin: 0;
+      font-size: 12px;
+      color: #4b5563;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      align-items: center;
+    }
+    .row input[type="text"] {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 13px;
+    }
+    .row input[type="date"],
+    .row input[type="time"] {
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 12px;
+    }
+    .row button {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: none;
+      background: #111827;
+      color: #f9fafb;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .row button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .message {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #6b7280;
+    }
+    .message.error { color: #b91c1c; }
+    .stats {
+      margin-top: 4px;
+      font-size: 11px;
+      color: #111827;
+      white-space: normal;
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+      font-size: 11px;
+      color: #4b5563;
+    }
+    .slider-row input[type="range"] {
+      flex: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div class="panel">
+    <h1 style="text-align:center;"><em>„Korter on valgusküllane!“</em></h1>
+    <p style="margin-top:2px;font-size:11px;color:#6b7280;text-align:right;">– kõik kuulutused</p>
+    <p style="margin-top:6px;">
+      Siin saad oma tulevase või praeguse korteri ruumiplaani hoone sisse paigutada ja tunnetada, kus see maja sees asub.
+    </p>
+
+    <p style="margin-top:8px;font-size:12px;color:#4b5563;">
+      ↓ Alustuseks vali maja – sisesta aadress või klõpsa kaardil.
+    </p>
+
+    <div class="row">
+      <input
+        type="text"
+        id="address"
+        placeholder="nt. Raua 24, Tallinn"
+        autocomplete="off"
+        enterkeyhint="search"
+      >
+      <button type="button" id="search">Näita</button>
+    </div>
+
+    <div style="margin:8px 0;height:1px;background:linear-gradient(to right, transparent, #e5e7eb, transparent);"></div>
+
+    <div id="msg" class="message"></div>
+
+    <div id="confirmStep" style="display:none;margin-top:10px;">
+      <p style="margin:0 0 6px 0;font-size:12px;color:#111827;">
+        Lohista oranži punkti korteri tegelikule asukohale, seejärel kinnita.
+      </p>
+      <button type="button" id="confirmLocationBtn" class="row" style="width:100%;margin-top:6px;justify-content:center;">
+        Kinnita asukoht
+      </button>
+    </div>
+
+    <div id="apartmentStep" style="display:none;margin-top:8px;">
+      <p style="margin:0 0 4px 0;font-size:12px;color:#4b5563;">2. Nüüd korterinumber selles majas.</p>
+      <div class="row">
+        <input
+          type="text"
+          id="apartmentNumber"
+          placeholder="nt. korter 15"
+          autocomplete="off"
+          enterkeyhint="done"
+        >
+        <button type="button" id="apartmentConfirm">Jätka</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://unpkg.com/proj4@2.10.0/dist/proj4.js"></script>
+  <script src="ruumiplaan.js"></script>
+</body>
+</html>
+
