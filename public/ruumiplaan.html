@@ -3,7 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
   <title>Ruumiplaan – korteri tunnetamine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&family=Lato:wght@300;700&family=Raleway:wght@300;400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <style>
     * { box-sizing: border-box; }
@@ -12,9 +17,9 @@
       margin: 0;
     }
     body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-family: Inter, system-ui, sans-serif;
       background: #000;
-      color: #111827;
+      color: #1a1a1a;
     }
     #map {
       position: fixed;
@@ -23,71 +28,246 @@
       height: 100%;
       z-index: 0;
     }
+
+    /* Panel shell */
     .panel {
       position: fixed;
       top: 12px;
       left: 12px;
-      width: min(320px, calc(100vw - 48px));
-      background: rgba(255,255,255,0.96);
-      border-radius: 12px;
-      padding: 12px 14px;
-      box-shadow: 0 16px 40px rgba(0,0,0,0.25);
-      z-index: 10;
+      width: 30vw;
+      min-width: 280px;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      padding: 8px 16px 12px;
+      background: #F3DF75;
+      border-radius: 0;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.22);
+      z-index: 1000;
     }
-    .panel h1 {
-      margin: 0 0 4px 0;
-      font-size: 16px;
+
+    .panel-header {
+      padding: 0;
+      flex-shrink: 0;
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+      cursor: grab;
+      user-select: none;
     }
-    .panel p {
+    .panel-header:active {
+      cursor: grabbing;
+    }
+
+    .panel-drag-icon {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 4px 0 8px;
+    }
+    .panel-drag-icon__row {
+      display: flex;
+      gap: 3px;
+    }
+    .panel-drag-icon__row span {
+      display: block;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(26, 26, 26, 0.45);
+    }
+
+    .panel-body {
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 24px;
+      text-align: left;
+    }
+
+    .panel-content {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 16px;
+      text-align: left;
+      padding: 8px 16px 0;
+    }
+
+    .callout {
       margin: 0;
-      font-size: 12px;
-      color: #4b5563;
+      font-family: 'Lato', sans-serif;
+      font-size: 42px;
+      font-weight: 300;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      color: #1a1a1a;
+    }
+    .callout strong {
+      font-weight: 700;
+    }
+    .callout .callout-valgus {
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .callout .callout-vari {
+      color: inherit;
+      font-weight: 700;
+    }
+
+    .body-standard {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 140%;
+      color: #AA7300;
+    }
+
+    .address-field {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+    .address-field input[type="text"] {
+      width: 100%;
+      padding: 12px 44px 12px 14px;
+      border: 1px solid #9ca3af;
+      border-radius: 8px;
+      background: #fff;
+      font-family: 'Raleway', sans-serif;
+      font-size: 16px;
+      font-weight: 400;
+      color: #1a1a1a;
+    }
+    .address-field input[type="text"]::placeholder {
+      color: #6b7280;
+    }
+    .address-field input[type="text"]:focus {
+      outline: none;
+      border-color: #78716c;
+      box-shadow: 0 0 0 2px rgba(170, 115, 0, 0.2);
+    }
+
+    .address-field__search {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #57534e;
+    }
+    .address-field__search:hover {
+      background: rgba(0,0,0,0.06);
+      color: #1a1a1a;
+    }
+    .address-field__search:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    .address-field__search svg {
+      display: block;
+    }
+
+    .message {
+      margin: 0;
+      font-size: 13px;
+      font-family: 'Inter', sans-serif;
+      color: #57534e;
+    }
+    .message.error {
+      color: #b91c1c;
+    }
+    .message.muted {
+      color: #78716c;
+    }
+
+    .panel-body-footer {
+      padding: 0 16px 0;
+    }
+    .button-light-ul {
+      font-family: 'Raleway', sans-serif;
+      font-size: 14px;
+      font-weight: 300;
+      line-height: 140%;
+      color: #1a1a1a;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      text-align: left;
+    }
+    .button-light-ul:hover {
+      color: #000;
+    }
+
+    /* Workflow steps (outside spec body stack) */
+    .panel-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 0 16px;
+      margin-top: 12px;
+    }
+    .panel-steps p {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      color: #44403c;
     }
     .row {
       display: flex;
       gap: 8px;
-      margin-top: 8px;
       align-items: center;
     }
     .row input[type="text"] {
       flex: 1;
-      padding: 8px 10px;
+      padding: 10px 12px;
       border-radius: 8px;
-      border: 1px solid #d1d5db;
-      font-size: 13px;
-    }
-    .row input[type="date"],
-    .row input[type="time"] {
-      padding: 6px 8px;
-      border-radius: 8px;
-      border: 1px solid #d1d5db;
-      font-size: 12px;
+      border: 1px solid #9ca3af;
+      font-size: 14px;
+      background: #fff;
     }
     .row button {
-      padding: 8px 10px;
+      padding: 10px 14px;
       border-radius: 8px;
       border: none;
-      background: #111827;
-      color: #f9fafb;
-      font-size: 12px;
+      background: #1a1a1a;
+      color: #fafaf9;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
+      font-family: 'Inter', sans-serif;
     }
     .row button:disabled {
       opacity: 0.5;
       cursor: default;
     }
-    .message {
-      margin-top: 6px;
-      font-size: 11px;
-      color: #6b7280;
+    .confirm-btn-full {
+      width: 100%;
+      margin-top: 4px;
+      justify-content: center;
     }
-    .message.error { color: #b91c1c; }
+
     .stats {
       margin-top: 4px;
       font-size: 11px;
-      color: #111827;
+      color: #1a1a1a;
       white-space: normal;
     }
     .slider-row {
@@ -96,7 +276,7 @@
       gap: 8px;
       margin-top: 4px;
       font-size: 11px;
-      color: #4b5563;
+      color: #57534e;
     }
     .slider-row input[type="range"] {
       flex: 1;
@@ -107,58 +287,74 @@
   <div id="map"></div>
 
   <div class="panel">
-    <h1 style="text-align:center;"><em>„Korter on valgusküllane!“</em></h1>
-    <p style="margin-top:2px;font-size:11px;color:#6b7280;text-align:right;">– kõik kuulutused</p>
-    <p style="margin-top:6px;">
-      Siin saad oma tulevase või praeguse korteri ruumiplaani hoone sisse paigutada ja tunnetada, kus see maja sees asub.
-    </p>
+    <header class="panel-header" aria-label="Liiguta paneeli">
+      <div class="panel-drag-icon" aria-hidden="true">
+        <div class="panel-drag-icon__row">
+          <span></span><span></span><span></span>
+        </div>
+        <div class="panel-drag-icon__row">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+    </header>
 
-    <p style="margin-top:8px;font-size:12px;color:#4b5563;">
-      ↓ Alustuseks vali maja – sisesta aadress või klõpsa kaardil.
-    </p>
-
-    <div class="row">
-      <input
-        type="text"
-        id="address"
-        placeholder="nt. Raua 24, Tallinn"
-        autocomplete="off"
-        enterkeyhint="search"
-      >
-      <button type="button" id="search">Näita</button>
+    <div class="panel-body">
+      <div class="panel-content">
+        <p class="callout">
+          Millal on <strong class="callout-valgus">valgus</strong> või <strong class="callout-vari">vari</strong>?
+        </p>
+        <p class="body-standard">
+          Lihtne tööriist, mis aitab mõista, millal ja kui kaua on korteris pime.
+        </p>
+        <div class="address-field">
+          <input
+            type="text"
+            id="address"
+            placeholder="alustamiseks sisesta aadress"
+            autocomplete="off"
+            enterkeyhint="search"
+          >
+          <button type="button" class="address-field__search" id="search" title="Otsi" aria-label="Otsi">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="m10.5 10.5 3.25 3.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <footer class="panel-body-footer">
+        <button type="button" class="button-light-ul" id="pickFromMapBtn">Või vali hoone kaardilt</button>
+      </footer>
     </div>
 
-    <div style="margin:8px 0;height:1px;background:linear-gradient(to right, transparent, #e5e7eb, transparent);"></div>
+    <div id="msg" class="message" style="padding:0 16px;margin-top:12px;"></div>
 
-    <div id="msg" class="message"></div>
+    <div class="panel-steps">
+      <div id="confirmStep" style="display:none;">
+        <p>Lohista oranži punkti korteri tegelikule asukohale, seejärel kinnita.</p>
+        <button type="button" id="confirmLocationBtn" class="row confirm-btn-full">
+          Kinnita asukoht
+        </button>
+      </div>
 
-    <div id="confirmStep" style="display:none;margin-top:10px;">
-      <p style="margin:0 0 6px 0;font-size:12px;color:#111827;">
-        Lohista oranži punkti korteri tegelikule asukohale, seejärel kinnita.
-      </p>
-      <button type="button" id="confirmLocationBtn" class="row" style="width:100%;margin-top:6px;justify-content:center;">
-        Kinnita asukoht
-      </button>
-    </div>
-
-    <div id="apartmentStep" style="display:none;margin-top:8px;">
-      <p style="margin:0 0 4px 0;font-size:12px;color:#4b5563;">2. Nüüd korterinumber selles majas.</p>
-      <div class="row">
-        <input
-          type="text"
-          id="apartmentNumber"
-          placeholder="nt. korter 15"
-          autocomplete="off"
-          enterkeyhint="done"
-        >
-        <button type="button" id="apartmentConfirm">Jätka</button>
+      <div id="apartmentStep" style="display:none;">
+        <p>2. Nüüd korterinumber selles majas.</p>
+        <div class="row">
+          <input
+            type="text"
+            id="apartmentNumber"
+            placeholder="nt. korter 15"
+            autocomplete="off"
+            enterkeyhint="done"
+          >
+          <button type="button" id="apartmentConfirm">Jätka</button>
+        </div>
       </div>
     </div>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="https://unpkg.com/proj4@2.10.0/dist/proj4.js"></script>
-  <script src="ruumiplaan.js"></script>
+  <script src="ruumiplaan.js?v=panel-20260420"></script>
 </body>
 </html>
-

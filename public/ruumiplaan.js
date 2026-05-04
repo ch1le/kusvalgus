@@ -7,6 +7,9 @@
   const apartmentConfirmBtn = document.getElementById('apartmentConfirm');
   const confirmStep = document.getElementById('confirmStep');
   const confirmLocationBtn = document.getElementById('confirmLocationBtn');
+  const panelEl = document.querySelector('.panel');
+  const panelHeader = document.querySelector('.panel-header');
+  const pickFromMapBtn = document.getElementById('pickFromMapBtn');
 
   const map = L.map('map', {
     center: [59.437, 24.7536],
@@ -15,11 +18,12 @@
     maxZoom: 22,
   });
 
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    attribution:
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
     subdomains: 'abcd',
     maxZoom: 22,
-    maxNativeZoom: 19,
+    maxNativeZoom: 20,
   }).addTo(map);
 
   let buildingLayer = null;
@@ -32,6 +36,11 @@
   let apartmentState = null; // { seg, width, depth, areaM2, midx, midy }
   let edgeHandles = []; // 4 markers
   let dimensionLayer = null;
+  let leaderLine = null;
+  let leaderSvg = null;
+  let leaderPath = null;
+  let leaderStartDot = null;
+  let leaderEndDot = null;
 
   if (typeof proj4 !== 'undefined') {
     proj4.defs(
@@ -43,6 +52,126 @@
   function setMessage(text, type) {
     msgEl.textContent = text || '';
     msgEl.className = 'message' + (type ? ' ' + type : '');
+  }
+
+  function ensureLeaderLineLayer() {
+    if (!leaderSvg) {
+      leaderSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      leaderSvg.setAttribute('width', '100%');
+      leaderSvg.setAttribute('height', '100%');
+      leaderSvg.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:999;';
+      leaderSvg.setAttribute('viewBox', `0 0 ${window.innerWidth} ${window.innerHeight}`);
+
+      leaderPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      leaderPath.setAttribute('fill', 'none');
+      leaderPath.setAttribute('stroke', '#fde047');
+      leaderPath.setAttribute('stroke-width', '5');
+      leaderPath.setAttribute('stroke-linecap', 'round');
+      leaderPath.setAttribute('stroke-linejoin', 'round');
+      leaderPath.setAttribute('stroke-dasharray', '10 8');
+      leaderPath.setAttribute('filter', 'drop-shadow(0 0 3px rgba(0,0,0,0.8))');
+      leaderSvg.appendChild(leaderPath);
+
+      leaderStartDot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      leaderStartDot.setAttribute('r', '10');
+      leaderStartDot.setAttribute('fill', '#22d3ee');
+      leaderStartDot.setAttribute('stroke', '#ffffff');
+      leaderStartDot.setAttribute('stroke-width', '3');
+      leaderStartDot.setAttribute('filter', 'drop-shadow(0 0 6px rgba(0,0,0,0.9))');
+      leaderSvg.appendChild(leaderStartDot);
+
+      leaderEndDot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      leaderEndDot.setAttribute('r', '12');
+      leaderEndDot.setAttribute('fill', '#f43f5e');
+      leaderEndDot.setAttribute('stroke', '#ffffff');
+      leaderEndDot.setAttribute('stroke-width', '3');
+      leaderEndDot.setAttribute('filter', 'drop-shadow(0 0 6px rgba(0,0,0,0.9))');
+      leaderSvg.appendChild(leaderEndDot);
+
+      document.body.appendChild(leaderSvg);
+    }
+
+    if (!leaderLine) {
+      leaderLine = L.polyline([], {
+        color: '#fde047',
+        weight: 4,
+        opacity: 0.95,
+        lineCap: 'round',
+        lineJoin: 'round',
+        interactive: false,
+        dashArray: '8 6',
+      }).addTo(map);
+      leaderLine.setStyle({ opacity: 0 });
+    }
+  }
+
+  function getSelectedSiteLatLng() {
+    if (apartmentState && apartmentLayer) {
+      const corners = cornersFromState();
+      if (corners.length) {
+        let lat = 0;
+        let lon = 0;
+        corners.forEach((p) => {
+          lat += p[0];
+          lon += p[1];
+        });
+        return L.latLng(lat / corners.length, lon / corners.length);
+      }
+    }
+    if (buildingLayer) {
+      const b = buildingLayer.getBounds();
+      if (b && b.isValid()) return b.getCenter();
+    }
+    if (Number.isFinite(currentCenterLat) && Number.isFinite(currentCenterLon)) {
+      return L.latLng(currentCenterLat, currentCenterLon);
+    }
+    return null;
+  }
+
+  function updateLeaderLine() {
+    if (!panelEl) return;
+    ensureLeaderLineLayer();
+
+    if (!leaderLine) return;
+    const targetLatLng = getSelectedSiteLatLng();
+    if (!targetLatLng) {
+      leaderLine.setLatLngs([]);
+      if (leaderPath) leaderPath.setAttribute('d', '');
+      if (leaderStartDot) leaderStartDot.setAttribute('display', 'none');
+      if (leaderEndDot) leaderEndDot.setAttribute('display', 'none');
+      return;
+    }
+
+    const mapRect = map.getContainer().getBoundingClientRect();
+    const panelRect = panelEl.getBoundingClientRect();
+    const panelCornerPt = L.point(panelRect.left - mapRect.left, panelRect.top - mapRect.top);
+    const panelCornerLatLng = map.containerPointToLatLng(panelCornerPt);
+
+    leaderLine.setLatLngs([panelCornerLatLng, targetLatLng]);
+    const targetPt = map.latLngToContainerPoint(targetLatLng);
+    const sx = panelRect.left;
+    const sy = panelRect.top;
+    const tx = mapRect.left + targetPt.x;
+    const ty = mapRect.top + targetPt.y;
+    const c1x = sx + Math.max(20, (tx - sx) * 0.35);
+    const c1y = sy;
+    const c2x = tx - Math.max(20, (tx - sx) * 0.2);
+    const c2y = ty;
+
+    if (leaderSvg) leaderSvg.setAttribute('viewBox', `0 0 ${window.innerWidth} ${window.innerHeight}`);
+    if (leaderPath) {
+      leaderPath.setAttribute('d', `M ${sx} ${sy} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${tx} ${ty}`);
+    }
+    if (leaderStartDot) {
+      leaderStartDot.setAttribute('display', 'block');
+      leaderStartDot.setAttribute('cx', String(sx));
+      leaderStartDot.setAttribute('cy', String(sy));
+    }
+    if (leaderEndDot) {
+      leaderEndDot.setAttribute('display', 'block');
+      leaderEndDot.setAttribute('cx', String(tx));
+      leaderEndDot.setAttribute('cy', String(ty));
+    }
   }
 
   async function fetchBuilding(address) {
@@ -140,6 +269,7 @@
           maxZoom: 22,
         });
       }
+      updateLeaderLine();
 
       computeBuildingSegments(data.footprint);
 
@@ -180,6 +310,7 @@
     const latlngs = cornersFromState();
     apartmentLayer.setLatLngs([latlngs]);
     updateOverlay();
+    updateLeaderLine();
     if (overlayDiv) {
       if (!skipHandles) updateEdgeHandles();
       updateDimensions();
@@ -486,6 +617,7 @@
 
     updateEdgeHandles();
     updateDimensions();
+    updateLeaderLine();
     setMessage('Kohanda korteri kuju külgede oranžide sõlmedega. Pindala jääb samaks.', 'muted');
   }
 
@@ -534,6 +666,43 @@
     confirmLocationBtn.addEventListener('click', applyConfirmedView);
   }
 
+  if (panelEl && panelHeader) {
+    let panelDrag = null;
+    panelHeader.addEventListener('mousedown', function (e) {
+      if (e.button !== 0) return;
+      const rect = panelEl.getBoundingClientRect();
+      panelDrag = { ox: e.clientX - rect.left, oy: e.clientY - rect.top };
+      e.preventDefault();
+    });
+    window.addEventListener('mousemove', function (e) {
+      if (!panelDrag) return;
+      let left = e.clientX - panelDrag.ox;
+      let top = e.clientY - panelDrag.oy;
+      const pad = 8;
+      const maxL = window.innerWidth - panelEl.offsetWidth - pad;
+      const maxT = window.innerHeight - panelEl.offsetHeight - pad;
+      left = Math.max(pad, Math.min(left, maxL));
+      top = Math.max(pad, Math.min(top, maxT));
+      panelEl.style.left = `${left}px`;
+      panelEl.style.top = `${top}px`;
+      panelEl.style.right = 'auto';
+      updateLeaderLine();
+    });
+    window.addEventListener('mouseup', function () {
+      panelDrag = null;
+    });
+  }
+
+  if (pickFromMapBtn) {
+    pickFromMapBtn.addEventListener('click', function () {
+      setMessage('Kaardilt valimine tuleb peagi — seni kasuta aadressi välja.', 'muted');
+    });
+  }
+
+  map.on('move zoom', updateLeaderLine);
+  window.addEventListener('resize', updateLeaderLine);
+
   setMessage('', '');
+  updateLeaderLine();
 })(); 
 

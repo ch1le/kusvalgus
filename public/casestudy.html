@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kusvalgus — disaini ja arenduse otsustepuu</title>
+  <style>
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: #1c1917;
+      background: #fffbeb;
+      line-height: 1.55;
+    }
+    header {
+      padding: 2.5rem 1.5rem 2rem;
+      max-width: 52rem;
+      margin: 0 auto;
+      border-bottom: 1px solid rgba(180, 83, 9, 0.2);
+    }
+    header h1 {
+      margin: 0 0 0.5rem;
+      font-size: clamp(1.6rem, 4vw, 2.1rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    header p.lead {
+      margin: 0;
+      font-size: 1.05rem;
+      color: #57534e;
+      max-width: 42em;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.25rem;
+      margin-top: 1.25rem;
+      font-size: 0.85rem;
+    }
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .legend i {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    main {
+      padding: 2rem 1rem 4rem;
+      max-width: min(100%, 1100px);
+      margin: 0 auto;
+    }
+    .tree-wrap {
+      background: #fff;
+      border-radius: 16px;
+      border: 1px solid rgba(234, 179, 8, 0.35);
+      box-shadow: 0 8px 30px rgba(120, 53, 15, 0.06);
+      overflow: auto;
+      padding: 1rem;
+    }
+    .tree-wrap svg {
+      display: block;
+      min-width: 880px;
+      width: 100%;
+      height: auto;
+    }
+    section.notes {
+      max-width: 48rem;
+      margin: 2.5rem auto 0;
+      padding: 0 0.5rem;
+    }
+    section.notes h2 {
+      font-size: 1.15rem;
+      margin: 1.75rem 0 0.6rem;
+      color: #92400e;
+    }
+    section.notes ul {
+      margin: 0;
+      padding-left: 1.2rem;
+    }
+    section.notes li { margin: 0.4rem 0; }
+    .recursion {
+      background: linear-gradient(135deg, rgba(254, 243, 199, 0.6), rgba(255, 237, 213, 0.5));
+      border-left: 4px solid #ea580c;
+      padding: 1rem 1rem 1rem 1.1rem;
+      border-radius: 0 12px 12px 0;
+      margin-top: 1rem;
+    }
+    .recursion strong { color: #9a3412; }
+    footer {
+      text-align: center;
+      padding: 2rem 1rem;
+      font-size: 0.85rem;
+      color: #78716c;
+    }
+    footer a { color: #b45309; }
+    /* „Miks“ — tekstipuu ja päritolu */
+    .why-section {
+      max-width: 48rem;
+      margin: 2rem auto 0;
+      padding: 0 0.75rem 3rem;
+    }
+    .why-section > h2 {
+      font-size: 1.35rem;
+      margin: 0 0 0.35rem;
+      color: #78350f;
+    }
+    .why-section .intro {
+      margin: 0 0 1.25rem;
+      color: #57534e;
+      font-size: 0.95rem;
+    }
+    .provenance {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 1rem;
+      margin-bottom: 1.5rem;
+      font-size: 0.82rem;
+      color: #57534e;
+    }
+    .tag {
+      display: inline-block;
+      padding: 0.15rem 0.45rem;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.78rem;
+    }
+    .tag.user {
+      background: #fef3c7;
+      border: 1px solid #d97706;
+      color: #78350f;
+    }
+    .tag.ai {
+      background: #ede9fe;
+      border: 1px solid #7c3aed;
+      color: #5b21b6;
+    }
+    .why-node {
+      background: #fff;
+      border: 1px solid rgba(234, 179, 8, 0.4);
+      border-radius: 14px;
+      padding: 1.1rem 1.2rem 1.2rem;
+      margin-bottom: 1.1rem;
+      box-shadow: 0 4px 18px rgba(120, 53, 15, 0.05);
+    }
+    .why-node h3 {
+      margin: 0 0 0.65rem;
+      font-size: 1.05rem;
+      color: #92400e;
+    }
+    .why-node dl {
+      margin: 0;
+    }
+    .why-node dt {
+      margin-top: 0.65rem;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #78716c;
+    }
+    .why-node dt:first-child { margin-top: 0; }
+    .why-node dd {
+      margin: 0.25rem 0 0;
+      padding-left: 0;
+      font-size: 0.92rem;
+    }
+    .why-node .chain {
+      margin: 0.75rem 0 0;
+      padding: 0.65rem 0.75rem;
+      background: #fffbeb;
+      border-radius: 10px;
+      border-left: 3px solid #ea580c;
+      font-size: 0.88rem;
+      color: #44403c;
+    }
+    .why-node .chain strong { color: #9a3412; }
+    .tree-section-title {
+      max-width: 52rem;
+      margin: 2.75rem auto 0.35rem;
+      padding: 0 1rem;
+      font-size: 1.28rem;
+      color: #78350f;
+    }
+    .tree-section-lead {
+      max-width: 52rem;
+      margin: 0 auto 0.85rem;
+      padding: 0 1rem;
+      font-size: 0.92rem;
+      color: #57534e;
+      line-height: 1.5;
+    }
+    .doc-sync-note {
+      max-width: 52rem;
+      margin: 0 auto 0.5rem;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.8rem;
+      color: #57534e;
+      background: rgba(254, 243, 199, 0.45);
+      border-radius: 8px;
+      border: 1px dashed rgba(180, 83, 9, 0.35);
+    }
+    .casestudy-changelog-auto {
+      max-width: 52rem;
+      margin: 0 auto 2rem;
+      padding: 0 1rem;
+    }
+    .casestudy-changelog-auto > h2 {
+      font-size: 1.2rem;
+      color: #78350f;
+      margin: 0 0 0.5rem;
+    }
+    .casestudy-sync-badge {
+      font-size: 0.65em;
+      font-weight: 700;
+      vertical-align: middle;
+      padding: 0.12rem 0.4rem;
+      border-radius: 6px;
+      background: #ede9fe;
+      color: #5b21b6;
+      border: 1px solid #a78bfa;
+    }
+    .casestudy-sync-meta {
+      font-size: 0.82rem;
+      color: #78716c;
+      margin: 0 0 1rem;
+    }
+    .casestudy-log-list { display: flex; flex-direction: column; gap: 1rem; }
+    .casestudy-log-item {
+      background: #fff;
+      border: 1px solid rgba(234, 179, 8, 0.35);
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+      box-shadow: 0 2px 12px rgba(120, 53, 15, 0.04);
+    }
+    .casestudy-log-item__title { margin: 0 0 0.35rem; font-size: 1.02rem; color: #92400e; }
+    .casestudy-log-item__meta { margin: 0 0 0.5rem; font-size: 0.78rem; color: #78716c; }
+    .casestudy-log-item__what,
+    .casestudy-log-item__files { margin: 0.35rem 0; font-size: 0.9rem; }
+    .casestudy-log-item__why { margin: 0.6rem 0 0; }
+    .casestudy-log-item__why dt { margin-top: 0.4rem; }
+    .casestudy-log-item__why dt:first-child { margin-top: 0; }
+    .casestudy-sync-tree {
+      max-width: 52rem;
+      margin: 0.75rem auto 0;
+      padding: 0.85rem 1rem;
+      background: #fafaf9;
+      border: 1px solid #e7e5e4;
+      border-radius: 12px;
+      font-size: 0.9rem;
+    }
+    .casestudy-sync-tree__h { margin: 0 0 0.4rem; font-size: 0.95rem; color: #44403c; }
+    .casestudy-sync-tree__lead { margin: 0 0 0.5rem; color: #57534e; font-size: 0.85rem; }
+    .casestudy-sync-tree__ul { margin: 0; padding-left: 1.2rem; }
+    .casestudy-sync-tree__hint { font-size: 0.8rem; color: #a8a29e; }
+    .casestudy-sync-tree__empty { margin: 0; color: #78716c; font-size: 0.85rem; }
+    .why-node--synced { border-style: dashed; border-color: rgba(124, 58, 237, 0.35); }
+    .casestudy-sync-why-empty { margin: 0.5rem 0 0; font-size: 0.88rem; }
+    .muted { color: #78716c; }
+    .casestudy-src { font-size: 0.82em; font-weight: 600; color: #78716c; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Otsustepuu: kuidas jõudsime praeguse Kusvalguseni</h1>
+    <p class="lead">
+      Keskendume <strong>miks</strong> otsused tehti: milline visuaalne või mõtteviga sundis muudatust, mida kasutaja otse ütles ja mida tuli ühendada.
+      Diagramm näitab <em>harusid</em>; all olev tekstipuu kirjutab <em>põhjusliku ahela</em> lahti.
+      <strong>Rekursioon</strong>: sama koht koodis või disainis külastatakse uuesti pärast tagasisidet.
+    </p>
+    <p class="doc-sync-note" role="note">
+      <strong>Automaatne osa:</strong> käsk <code>npm run casestudy</code> loeb git-muudatused, lisab kirje
+      <code>data/casestudy-changelog.json</code> faili ja uuendab allolevaid blokke. Oma põhjus:
+      märgi commitis rida <code>Case study: …</code> või <code>Põhjus: …</code>, või
+      <code>CASSTUDY_REASON="…" npm run casestudy</code> — muidu kirjutatakse automaatne mõttekäik failiteedest.
+      SVG joonised jäävad käsitsi (vt <code>scripts/README-case-study-sync.md</code>).
+    </p>
+    <div class="legend" aria-label="Märgend">
+      <span><i style="background:#fde68a;border:1px solid #d97706;"></i> eesmärk / kontekst</span>
+      <span><i style="background:#dbeafe;border:1px solid #2563eb;"></i> tehniline otsus</span>
+      <span><i style="background:#fecaca;border:1px solid #dc2626;"></i> probleem / pingepunkt</span>
+      <span><i style="background:#bbf7d0;border:1px solid #16a34a;"></i> stabiline lahendus</span>
+      <span><i style="background:#e9d5ff;border:1px solid #9333ea;"></i> tagasipööramine (rollback)</span>
+      <span><i style="background:#fff7ed;border:1px dashed #ea580c;"></i> SVG-s: lühike „miks“ → täispikk all</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- CASSTUDY:SYNC:CHANGELOG -->
+
+    <section class="casestudy-changelog-auto" id="casestudy-changelog-auto" aria-labelledby="changelog-auto-h">
+      <h2 id="changelog-auto-h">Muudatuste logi <span class="casestudy-sync-badge">automaatne</span></h2>
+      <p class="casestudy-sync-meta">Allikas: <code>data/casestudy-changelog.json</code> (git-ingest + sünk) · genereeritud: <time datetime="2026-03-22T20:07:46.459Z">2026-03-22T20:07:46.459Z</time> · soovitus: <code>npm run casestudy</code></p>
+      <div class="casestudy-log-list">
+        <p class="muted">Logi on tühi — käivita <code>npm run casestudy</code> (git-ingest lisab kirjed).</p>
+      </div>
+    </section>
+    <!-- /CASSTUDY:SYNC:CHANGELOG -->
+
+    <div class="tree-wrap" role="img" aria-label="Otsustepuu diagramm">
+      <svg viewBox="0 0 920 1620" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 z" fill="#78716c"/>
+          </marker>
+          <marker id="arrow-loop" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 z" fill="#9333ea"/>
+          </marker>
+        </defs>
+
+        <!-- Connectors -->
+        <g stroke="#a8a29e" stroke-width="1.2" fill="none" marker-end="url(#arrow)">
+          <path d="M460,88 L460,118"/>
+          <path d="M460,118 L180,118 L180,148"/>
+          <path d="M460,118 L460,148"/>
+          <path d="M460,118 L740,118 L740,148"/>
+          <path d="M180,228 L120,258"/>
+          <path d="M180,228 L180,258"/>
+          <path d="M180,228 L240,258"/>
+          <path d="M460,228 L320,258"/>
+          <path d="M460,228 L460,258"/>
+          <path d="M460,228 L600,258"/>
+          <path d="M740,228 L680,258"/>
+          <path d="M740,228 L740,258"/>
+          <path d="M740,228 L800,258"/>
+        </g>
+
+        <!-- Root -->
+        <g id="root">
+          <rect x="220" y="28" width="480" height="60" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+          <text x="460" y="52" text-anchor="middle" font-size="13" font-weight="700">Kusvalgus — täpne valgus + arusaadav UI</text>
+          <text x="460" y="72" text-anchor="middle" font-size="11" fill="#57534e">naabrid, aastane arvutus, ring- ja ajagraafik, avaleht, salvestamine</text>
+        </g>
+
+        <!-- Level 2 pillars -->
+        <g>
+          <rect x="60" y="148" width="240" height="80" rx="10" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.2"/>
+          <text x="180" y="178" text-anchor="middle" font-size="12" font-weight="700">1. Kaart ja naabrid</text>
+          <text x="180" y="198" text-anchor="middle" font-size="10" fill="#44403c">WFS, 200m, varjutus, debug-joonis</text>
+          <text x="180" y="214" text-anchor="middle" font-size="10" fill="#44403c">EPSG:3301 + WGS84, kiired</text>
+        </g>
+        <g>
+          <rect x="340" y="148" width="240" height="80" rx="10" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.2"/>
+          <text x="460" y="178" text-anchor="middle" font-size="12" font-weight="700">2. Arvutus ja graafikud</text>
+          <text x="460" y="198" text-anchor="middle" font-size="10" fill="#44403c">aasta, sin(alt), naabrite võrdlus</text>
+          <text x="460" y="214" text-anchor="middle" font-size="10" fill="#44403c">ringdiagramm, ajaprofiil</text>
+        </g>
+        <g>
+          <rect x="620" y="148" width="240" height="80" rx="10" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.2"/>
+          <text x="740" y="178" text-anchor="middle" font-size="12" font-weight="700">3. Avaleht ja olek</text>
+          <text x="740" y="198" text-anchor="middle" font-size="10" fill="#44403c">sun2 hero, salvestatud SVG</text>
+          <text x="740" y="214" text-anchor="middle" font-size="10" fill="#44403c">localStorage + server</text>
+        </g>
+
+        <!-- Branch 1 children (non-overlapping row) -->
+        <g stroke="#a8a29e" stroke-width="1" fill="none" marker-end="url(#arrow)">
+          <path d="M180,228 L90,368"/>
+          <path d="M180,228 L180,368"/>
+          <path d="M180,228 L270,368"/>
+        </g>
+        <rect x="38" y="368" width="104" height="72" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1"/>
+        <text x="90" y="395" text-anchor="middle" font-size="10" font-weight="600">Lähedased hooned API</text>
+        <text x="90" y="412" text-anchor="middle" font-size="9" fill="#1e3a5f">404 → Netlify fallback</text>
+        <text x="90" y="426" text-anchor="middle" font-size="9" fill="#1e3a5f">footprintWgs84</text>
+
+        <rect x="128" y="368" width="104" height="72" rx="8" fill="#fecaca" stroke="#dc2626" stroke-width="1"/>
+        <text x="180" y="392" text-anchor="middle" font-size="10" font-weight="600">Kõrgus 225m?!</text>
+        <text x="180" y="408" text-anchor="middle" font-size="9" fill="#7f1d1d">korgusallika_id vs korgus_m</text>
+        <text x="180" y="424" text-anchor="middle" font-size="9" fill="#16a34a">heuristika _m + dm/mm</text>
+
+        <rect x="218" y="368" width="104" height="72" rx="8" fill="#bbf7d0" stroke="#16a34a" stroke-width="1"/>
+        <text x="270" y="395" text-anchor="middle" font-size="10" font-weight="600">Raycast + overlay</text>
+        <text x="270" y="412" text-anchor="middle" font-size="9" fill="#14532d">punane ääris, katuse ikoon</text>
+        <text x="270" y="426" text-anchor="middle" font-size="9" fill="#14532d">fitBounds naabritega</text>
+
+        <!-- Branch 2 -->
+        <g stroke="#a8a29e" stroke-width="1" fill="none" marker-end="url(#arrow)">
+          <path d="M460,228 L320,368"/>
+          <path d="M460,228 L460,368"/>
+          <path d="M460,228 L600,368"/>
+        </g>
+        <rect x="250" y="368" width="140" height="88" rx="8" fill="#bbf7d0" stroke="#16a34a" stroke-width="1"/>
+        <text x="320" y="392" text-anchor="middle" font-size="10" font-weight="600">Ajaprofiil: 3 kõverat</text>
+        <text x="320" y="408" text-anchor="middle" font-size="9" fill="#14532d">naabrita, naabritega, „mägi“</text>
+        <text x="320" y="422" text-anchor="middle" font-size="9" fill="#14532d">ühine skaala maxSlotIntensityHill</text>
+        <text x="320" y="436" text-anchor="middle" font-size="9" fill="#14532d">must täide = net blokeeritud</text>
+
+        <rect x="390" y="368" width="140" height="88" rx="8" fill="#fecaca" stroke="#dc2626" stroke-width="1"/>
+        <text x="460" y="390" text-anchor="middle" font-size="10" font-weight="600">Ring: must orgaaniline?</text>
+        <text x="460" y="406" text-anchor="middle" font-size="9" fill="#7f1d1d">blocked/potential järjepidev</text>
+        <text x="460" y="422" text-anchor="middle" font-size="9" fill="#7f1d1d">„hullem + valge halb“</text>
+
+        <rect x="530" y="368" width="140" height="88" rx="8" fill="#e9d5ff" stroke="#9333ea" stroke-width="1"/>
+        <text x="600" y="395" text-anchor="middle" font-size="10" font-weight="600">ROLLBACK</text>
+        <text x="600" y="412" text-anchor="middle" font-size="9" fill="#581c87">binaarne oklusioon</text>
+        <text x="600" y="426" text-anchor="middle" font-size="9" fill="#581c87">fikseeritud läbipaistvus, lõhed</text>
+
+        <!-- Loop edge recursion circular graph -->
+        <path d="M670,400 C820,400 820,520 600,520 C380,520 380,460 390,456" fill="none" stroke="#9333ea" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arrow-loop)"/>
+        <text x="720" y="488" font-size="10" fill="#7c3aed" font-style="italic">rekursioon: uus viz → tagasiside → baasversioon</text>
+
+        <rect x="250" y="500" width="360" height="70" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="1"/>
+        <text x="460" y="528" text-anchor="middle" font-size="11" font-weight="600">Muud arvutuslikud „mõtteharud“</text>
+        <text x="460" y="546" text-anchor="middle" font-size="9" fill="#57534e">hoov: kõik ringid, normaalid auku sisse • seinamarkeri pikkus ∝ zoom</text>
+        <text x="460" y="560" text-anchor="middle" font-size="9" fill="#57534e">baseline cache: max päevavalgus ei „hüppa“ kuupäevaga</text>
+
+        <!-- Branch 3 sun2 (vertical stack — no overlap) -->
+        <path d="M740,228 L740,368" fill="none" stroke="#a8a29e" stroke-width="1" marker-end="url(#arrow)"/>
+        <rect x="640" y="368" width="200" height="76" rx="8" fill="#fecaca" stroke="#dc2626" stroke-width="1"/>
+        <text x="740" y="395" text-anchor="middle" font-size="10" font-weight="600">Hero: pseudograafik</text>
+        <text x="740" y="412" text-anchor="middle" font-size="9" fill="#7f1d1d">→ päris SVG salvestatud</text>
+        <text x="740" y="426" text-anchor="middle" font-size="9" fill="#7f1d1d">→ mini wedge render</text>
+
+        <rect x="640" y="452" width="200" height="76" rx="8" fill="#fecaca" stroke="#dc2626" stroke-width="1"/>
+        <text x="740" y="478" text-anchor="middle" font-size="10" font-weight="600">Layout / halo</text>
+        <text x="740" y="494" text-anchor="middle" font-size="9" fill="#7f1d1d">suurus, inspect, gradient</text>
+        <text x="740" y="510" text-anchor="middle" font-size="9" fill="#16a34a">40vw, tsükkel, peida mullid</text>
+
+        <rect x="640" y="536" width="200" height="92" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1"/>
+        <text x="740" y="562" text-anchor="middle" font-size="10" font-weight="600">Aktiivne silt</text>
+        <text x="740" y="578" text-anchor="middle" font-size="9" fill="#1e3a5f">must paks = segane diagrammiga</text>
+        <text x="740" y="594" text-anchor="middle" font-size="9" fill="#1e3a5f">paneel → tagasilüke</text>
+        <text x="740" y="610" text-anchor="middle" font-size="9" fill="#16a34a">oranž splotch (gradient)</text>
+        <text x="740" y="626" text-anchor="middle" font-size="9" fill="#16a34a">valge paks, ei text-shadow</text>
+
+        <!-- Recursion loop UI -->
+        <path d="M740,628 C820,668 220,688 200,598" fill="none" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="5 3" marker-end="url(#arrow)"/>
+        <text x="480" y="588" text-anchor="middle" font-size="10" fill="#c2410c" font-style="italic">rekursioon: visuaalne idee → kasutaja test → lihtsustamine / uus kiht</text>
+
+        <!-- „Miks“ callout (täispikk põhjus → jaotis all) -->
+        <path d="M740,582 L460,612" fill="none" stroke="#ea580c" stroke-width="0.9" stroke-dasharray="3 2" opacity="0.85"/>
+        <rect x="48" y="604" width="824" height="112" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.2" stroke-dasharray="5 3"/>
+        <text x="460" y="628" text-anchor="middle" font-size="11" font-weight="800" fill="#9a3412">Miks: aktiivne rida must → valge?</text>
+        <text x="460" y="648" text-anchor="middle" font-size="9.5" fill="#44403c">Kasutaja: must paks seostub diagrammi musta kihiga (varjukiir); eriti täisvalguse diagrammiga tekib vastuolu („disconnect“).</text>
+        <text x="460" y="666" text-anchor="middle" font-size="9.2" fill="#7c3aed">[AI logi]</text>
+        <text x="460" y="682" text-anchor="middle" font-size="9" fill="#57534e">Tõlgendus: ühes vaates ei tohi sama visuaalne keel (must) tähendada korraga „UI rõhu“ ja „andmesemiootikat (oklusioon)“.</text>
+        <text x="460" y="698" text-anchor="middle" font-size="9" fill="#57534e">Seetõttu: valge paks = aktiivne silt; loetavus oranži gradienttaustaga; eraldi tumedat „kasti“ ei tahetud → ainult #canvas kihid.</text>
+        <text x="460" y="714" text-anchor="middle" font-size="8.8" fill="#78716c" font-style="italic">→ täismahus ahel + teised „miks“-d: jaotis „Miks-ahelad“ allpool</text>
+
+        <!-- Persistence -->
+        <g>
+          <rect x="280" y="738" width="360" height="76" rx="10" fill="#bbf7d0" stroke="#16a34a" stroke-width="1.2"/>
+          <text x="460" y="770" text-anchor="middle" font-size="12" font-weight="700">Salvestatud profiilid</text>
+          <text x="460" y="790" text-anchor="middle" font-size="10" fill="#14532d">localStorage → POST saveProfileSnapshot → saved-profiles.json</text>
+          <text x="460" y="804" text-anchor="middle" font-size="10" fill="#14532d">hero tsükkel loeb circularSvg + kategooria</text>
+        </g>
+        <path d="M740,628 L740,712 L460,738" fill="none" stroke="#a8a29e" stroke-width="1" marker-end="url(#arrow)"/>
+
+        <!-- Meta recursion: engineering -->
+        <rect x="80" y="838" width="760" height="100" rx="10" fill="#f5f5f4" stroke="#78716c" stroke-width="1"/>
+        <text x="460" y="868" text-anchor="middle" font-size="12" font-weight="700">Üldine mõttekäik (rekursiivne tsükkel)</text>
+        <text x="460" y="890" text-anchor="middle" font-size="10" fill="#44403c">1) Tuvasta nähtus (andmed, viz, copy)  →  2) Rakenda minimaalne muudatus</text>
+        <text x="460" y="906" text-anchor="middle" font-size="10" fill="#44403c">3) Kontrolli (kasutaja, konsool, kaart)  →  4) Kas süvenda, paranda või võta tagasi</text>
+        <text x="460" y="924" text-anchor="middle" font-size="10" fill="#78716c" font-style="italic">↓ tagasi punkti 1 kuni tulemus on „stabiilne ja arusaadav“</text>
+
+        <path d="M460,938 C620,998 300,998 460,1058" fill="none" stroke="#78716c" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <text x="540" y="996" font-size="10" fill="#57534e">loop</text>
+
+        <!-- Error-fix mini tree -->
+        <text x="460" y="1083" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">Kõrvalharud: vead → kiired parandused</text>
+        <g stroke="#a8a29e" stroke-width="1" fill="none" marker-end="url(#arrow)">
+          <path d="M460,1093 L200,1123"/>
+          <path d="M460,1093 L460,1123"/>
+          <path d="M460,1093 L720,1123"/>
+        </g>
+        <rect x="100" y="1123" width="200" height="56" rx="8" fill="#fff" stroke="#d6d3d1"/>
+        <text x="200" y="1148" text-anchor="middle" font-size="10" font-weight="600">Puuduvad funktsioonid</text>
+        <text x="200" y="1164" text-anchor="middle" font-size="9" fill="#57534e">renderSunTimeProfile*, muudaStep2Btn</text>
+
+        <rect x="360" y="1123" width="200" height="56" rx="8" fill="#fff" stroke="#d6d3d1"/>
+        <text x="460" y="1148" text-anchor="middle" font-size="10" font-weight="600">DOM / järjekord</text>
+        <text x="460" y="1164" text-anchor="middle" font-size="9" fill="#57534e">dateInput null, graafik seinavahetusel</text>
+
+        <rect x="620" y="1123" width="200" height="56" rx="8" fill="#fff" stroke="#d6d3d1"/>
+        <text x="720" y="1148" text-anchor="middle" font-size="10" font-weight="600">Kasutajakogemus</text>
+        <text x="720" y="1164" text-anchor="middle" font-size="9" fill="#57534e">flicker ?address=, CSS clip-path, paneelid</text>
+
+        <!-- Outcome -->
+        <rect x="200" y="1210" width="520" height="88" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+        <text x="460" y="1245" text-anchor="middle" font-size="13" font-weight="800">Praegune tasakaal</text>
+        <text x="460" y="1266" text-anchor="middle" font-size="10" fill="#44403c">Naabritega varjutus + võrreldavad graafikud + tagasipööratud ringdiagrammi stiil + sun2 warm gradient + valge aktiivne rida</text>
+        <text x="460" y="1282" text-anchor="middle" font-size="10" fill="#57534e">Järgmine iteratsioon alati võimalik — otsustepuu kasvab edasi.</text>
+
+        <!-- Second recursion note visually -->
+        <rect x="60" y="1338" width="800" height="120" rx="10" fill="none" stroke="#ea580c" stroke-width="1" stroke-dasharray="4 3"/>
+        <text x="460" y="1368" text-anchor="middle" font-size="11" font-weight="700" fill="#9a3412">Miks „rekursioon“ ja mitte ainult puu?</text>
+        <text x="80" y="1393" font-size="10" fill="#57534e">
+          <tspan x="80" dy="0">• Sama komponenti (nt renderSunReportGraphic) külastatakse uuesti pärast negatiivset tagasisidet — see on funktsionaalne tagasipööramine, mitte uus haru tipust.</tspan>
+          <tspan x="80" dy="16">• Avalehe taust (splotch) iteratsioon: üks tume laik → liiga „kast“ → ainult gradient → oranž, väiksem, mitu laiku — iga samm ehitab eelmise peale.</tspan>
+          <tspan x="80" dy="16">• Andmete tõlgendus (kõrgus) nõudis tsüklit: raw WFS → vale number → heuristika → kinnitused.</tspan>
+        </text>
+      </svg>
+    </div>
+
+    <!-- CASSTUDY:SYNC:TREE_FULL -->
+<aside class="casestudy-sync-tree" data-tree="full">
+      <h3 class="casestudy-sync-tree__h">Seotud muudatused (ülemine — kogu toode)</h3>
+      <p class="casestudy-sync-tree__empty">Changelogis pole veel selle puuga (<code>full</code>) seotud kirjeid. Käivita <code>npm run casestudy</code> pärast muudatusi.</p>
+    </aside>
+    <!-- /CASSTUDY:SYNC:TREE_FULL -->
+
+    <h2 class="tree-section-title" id="sun2-tree">Eraldi puu: avalehe UI (<code>sun2.html</code>)</h2>
+    <p class="tree-section-lead">
+      Ülemine SVG hõlmab kogu toodet (kaart, arvutus, salvestus). See puu jälgib <strong>ainult maandumislehte</strong> —
+      struktuuri, pealkirja, tausta, diagrammi-tsüklit ja siltide stiili. Vt täiendavalt
+      <a href="#miks-sun2-pealkiri">miks-ahel #8</a> (pealkiri + typograafia).
+    </p>
+    <div class="tree-wrap" role="img" aria-label="Avalehe sun2 otsustepuu">
+      <svg viewBox="0 0 760 700" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrowSun2" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 z" fill="#78716c"/>
+          </marker>
+        </defs>
+        <g stroke="#a8a29e" stroke-width="1.2" fill="none" marker-end="url(#arrowSun2)">
+          <path d="M380,78 L380,108"/>
+          <path d="M380,108 L170,108 L170,138"/>
+          <path d="M380,108 L380,138"/>
+          <path d="M380,108 L590,108 L590,138"/>
+          <path d="M170,218 L170,248"/>
+          <path d="M380,218 L380,248"/>
+          <path d="M590,218 L590,248"/>
+        </g>
+        <!-- Root -->
+        <rect x="170" y="18" width="420" height="60" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+        <text x="380" y="42" text-anchor="middle" font-size="12" font-weight="700">Avaleht (sun2) — soe hero, diagramm, aadress</text>
+        <text x="380" y="60" text-anchor="middle" font-size="10" fill="#57534e">ei ole analüüsivaade (sun.html)</text>
+        <!-- Three pillars -->
+        <rect x="50" y="138" width="240" height="80" rx="10" fill="#fef9c3" stroke="#ca8a04"/>
+        <text x="170" y="168" text-anchor="middle" font-size="11" font-weight="700">Struktuur & paigutus</text>
+        <text x="170" y="186" text-anchor="middle" font-size="9" fill="#44403c">hero; diagramm ~40vw paremal</text>
+        <text x="170" y="202" text-anchor="middle" font-size="9" fill="#44403c">ujuvad mullid väljas</text>
+
+        <rect x="260" y="138" width="240" height="80" rx="10" fill="#fef9c3" stroke="#ca8a04"/>
+        <text x="380" y="168" text-anchor="middle" font-size="11" font-weight="700">Copy & typograafia</text>
+        <text x="380" y="186" text-anchor="middle" font-size="9" fill="#44403c">„Kus päriselt…“ → „Millal on …?“</text>
+        <text x="380" y="202" text-anchor="middle" font-size="9" fill="#16a34a">valge paks „valgus“, must „vari“</text>
+
+        <rect x="470" y="138" width="240" height="80" rx="10" fill="#fef9c3" stroke="#ca8a04"/>
+        <text x="590" y="168" text-anchor="middle" font-size="11" font-weight="700">Taust & diagramm</text>
+        <text x="590" y="186" text-anchor="middle" font-size="9" fill="#44403c">hingav gradient + oranžid laigud</text>
+        <text x="590" y="202" text-anchor="middle" font-size="9" fill="#44403c">tsükkel: salvestatud / mini SVG</text>
+
+        <!-- Detail row -->
+        <rect x="30" y="248" width="220" height="100" rx="8" fill="#fff" stroke="#d6d3d1"/>
+        <text x="140" y="276" text-anchor="middle" font-size="10" font-weight="600">Kasutajakogemus</text>
+        <text x="140" y="296" text-anchor="middle" font-size="9" fill="#57534e">ilma „paneelita“; diagramm</text>
+        <text x="140" y="312" text-anchor="middle" font-size="9" fill="#57534e">väljaspool hero sektsiooni</text>
+        <text x="140" y="328" text-anchor="middle" font-size="9" fill="#57534e">(inspect, suurus iteratsioonid)</text>
+
+        <rect x="270" y="248" width="220" height="118" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.2"/>
+        <text x="380" y="272" text-anchor="middle" font-size="10" font-weight="700" fill="#5b21b6">Pealkiri (uusim)</text>
+        <text x="380" y="290" text-anchor="middle" font-size="9" fill="#4c1d95">Millal on valgus või vari?</text>
+        <text x="380" y="306" text-anchor="middle" font-size="8.5" fill="#7c3aed" font-style="italic">põhjus: vt [AI logi] #8 all</text>
+        <text x="380" y="324" text-anchor="middle" font-size="9" fill="#57534e">„Kus“ → „Millal“ = aeg + muster</text>
+        <text x="380" y="340" text-anchor="middle" font-size="9" fill="#57534e">värvid = diagrammi keel</text>
+
+        <rect x="510" y="248" width="220" height="100" rx="8" fill="#fff" stroke="#d6d3d1"/>
+        <text x="620" y="276" text-anchor="middle" font-size="10" font-weight="600">Kontrast ilma kastita</text>
+        <text x="620" y="296" text-anchor="middle" font-size="9" fill="#57534e">tume laik → paneeli katse</text>
+        <text x="620" y="312" text-anchor="middle" font-size="9" fill="#57534e">→ tagasilüke</text>
+        <text x="620" y="328" text-anchor="middle" font-size="9" fill="#57534e">→ ainult #canvas kihid</text>
+
+        <!-- Labels row -->
+        <path d="M170,218 L140,390" fill="none" stroke="#a8a29e" stroke-width="1" marker-end="url(#arrowSun2)"/>
+        <path d="M380,218 L380,390" fill="none" stroke="#a8a29e" stroke-width="1" marker-end="url(#arrowSun2)"/>
+        <path d="M590,218 L620,390" fill="none" stroke="#a8a29e" stroke-width="1" marker-end="url(#arrowSun2)"/>
+        <rect x="40" y="390" width="200" height="88" rx="8" fill="#dbeafe" stroke="#2563eb"/>
+        <text x="140" y="418" text-anchor="middle" font-size="10" font-weight="600">Kategooria read</text>
+        <text x="140" y="436" text-anchor="middle" font-size="9" fill="#1e3a5f">tsükkel + diagrammiga sidumine</text>
+        <text x="140" y="452" text-anchor="middle" font-size="9" fill="#1e3a5f">aktiivne: valge paks</text>
+        <text x="140" y="466" text-anchor="middle" font-size="9" fill="#57534e">(must ei tohi = diagramm)</text>
+
+        <rect x="270" y="390" width="220" height="88" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-dasharray="4 2"/>
+        <text x="380" y="418" text-anchor="middle" font-size="10" font-weight="700" fill="#9a3412">Seosed teise puuga</text>
+        <text x="380" y="436" text-anchor="middle" font-size="9" fill="#57534e">salvestatud profiilid toidavad</text>
+        <text x="380" y="452" text-anchor="middle" font-size="9" fill="#57534e">hero diagrammi (API / localStorage)</text>
+        <text x="380" y="468" text-anchor="middle" font-size="8.8" fill="#78716c" font-style="italic">ülemine „suur“ puu</text>
+
+        <rect x="520" y="390" width="200" height="88" rx="8" fill="#bbf7d0" stroke="#16a34a"/>
+        <text x="620" y="418" text-anchor="middle" font-size="10" font-weight="600">Praegune sun2 fookus</text>
+        <text x="620" y="436" text-anchor="middle" font-size="9" fill="#14532d">õhuline taust + selge copy</text>
+        <text x="620" y="452" text-anchor="middle" font-size="9" fill="#14532d">semiootiline järjepidevus</text>
+        <text x="620" y="466" text-anchor="middle" font-size="9" fill="#14532d">diagramm ⟷ typograafia</text>
+
+        <rect x="80" y="510" width="600" height="72" rx="10" fill="#f5f5f4" stroke="#78716c"/>
+        <text x="380" y="538" text-anchor="middle" font-size="10" font-weight="700" fill="#44403c">Fail: <tspan font-family="monospace">public/sun2.html</tspan> (+ stiilid sees)</text>
+        <text x="380" y="556" text-anchor="middle" font-size="9" fill="#57534e">See puu ei asenda ülemist — täiendab, et avalehe otsused ei kao üldise vooga segi.</text>
+        <text x="380" y="572" text-anchor="middle" font-size="8.8" fill="#78716c" font-style="italic">link: <tspan fill="#b45309">#miks-sun2-pealkiri</tspan> põhjenduste jaoks</text>
+      </svg>
+    </div>
+
+    <!-- CASSTUDY:SYNC:TREE_SUN2 -->
+<aside class="casestudy-sync-tree" data-tree="sun2">
+      <h3 class="casestudy-sync-tree__h">Seotud muudatused (avalehe puu — sun2)</h3>
+      <p class="casestudy-sync-tree__empty">Changelogis pole veel selle puuga (<code>sun2</code>) seotud kirjeid. Käivita <code>npm run casestudy</code> pärast muudatusi.</p>
+    </aside>
+    <!-- /CASSTUDY:SYNC:TREE_SUN2 -->
+
+    <section class="why-section" id="miks" aria-labelledby="miks-heading">
+      <h2 id="miks-heading">Miks-ahelad (põhjused, mitte ainult „mis tehti“)</h2>
+      <p class="intro">
+        Iga kast allpool kirjeldab <strong>probleemi või eesmärki</strong>, <strong>järeldust</strong> ja <strong>lahendust</strong>.
+        Kui vestluses polnud sõna-sõnalt lühikest „põhjuslause“, on see märgitud kui <span class="tag ai">AI tõlgendus</span> — nii jääb dokumenteeritud,
+        et tegemist on ühendatud mõttekäiguga, mitte otse tsiteeritud nõudega.
+      </p>
+      <p class="provenance">
+        <span class="tag user">kasutaja sõnastus / otne tagasiside</span>
+        <span class="tag ai">AI logi — kuidas ma mõistsin „miks“</span>
+      </p>
+
+      <article class="why-node">
+        <h3>1. Aktiivse kategooria rida: must paks → valge paks</h3>
+        <dl>
+          <dt>Valu / tähelepanek <span class="tag user" style="font-weight:700">kasutaja</span></dt>
+          <dd>
+            Tsükeldavad sildid („Valgusküllane“, „Õhtupäike“ …) on kõrval <em>samal vaatel</em> kui ringdiagramm.
+            <strong>Must paks</strong> tekst tundus visuaalselt seotud diagrammi <strong>mustade kiirtega</strong> (varjukoht / oklusioon).
+            Kui diagramm näitab peaaegu <em>täis valgust</em>, tekkis tunne, et tekst ja diagramm räägivad vastu — „disconnect“.
+          </dd>
+          <dt>Mõtteühendus <span class="tag ai" style="font-weight:700">AI logi</span></dt>
+          <dd>
+            Ühes vaates ei peaks <strong>must</strong> täitma kahte rolli korraga: (a) „milline rida on praegu aktiivne“ ja (b) „andmesemiootika: kus valgust pole“.
+            Seega tuleb aktiivne rõhu värv eraldada andmekihti kodeerivast mustast.
+          </dd>
+          <dt>Lahendus</dt>
+          <dd>
+            <strong>Valge paks</strong> aktiivsele reale; loetavuse jaoks tumedam / soojem taust — esialgu pakuti eraldi paneeli,
+            kasutaja keeldus uutest DOM-elementidest → <strong>ainult #canvas gradient</strong> (oranž „splotch“), mitte kast.
+            Hiljem eemaldatud ka <code>text-shadow</code>, et rõhk oleks puhas, ilma „kunstliku“ varjuta.
+          </dd>
+        </dl>
+        <p class="chain"><strong>Ahel:</strong> visuaalne segadus (must = kaks tähendust) → eraldada UI rõhu värv andmest → valge + taustakontrast ilma uute kihita.</p>
+      </article>
+
+      <article class="why-node">
+        <h3>2. Ringdiagramm: järjepidev „orgaaniline“ must → tagasi binaarsele</h3>
+        <dl>
+          <dt>Algne eesmärk <span class="tag user" style="font-weight:700">kasutaja</span></dt>
+          <dd>
+            Mustad lõigud ei peaks tunduma abstraktse „pimeduse“ kui mustad kiired peaksid peegeldama <em>potentsiaalse</em> valguse oklusiooni,
+            stilistiliselt sarnaselt valgete kiirtega.
+          </dd>
+          <dt>Tagasiside <span class="tag user" style="font-weight:700">kasutaja</span></dt>
+          <dd>„See on isegi hullem … ka valge on nüüd halb.“ — järjepidev oklusiooniskoor ja valge kihi kvaliteet halvenesid koos.</dd>
+          <dt>Mõtteühendus <span class="tag ai" style="font-weight:700">AI logi</span></dt>
+          <dd>
+            Uus kodeering muutis korraga nii „varju“ kui „valguse“ lugemist; kasutaja usaldus ja selgus kaotasid prioriteedi ees esteetilise eksperimendi ees.
+            Stabiilne, loetav baseline on olulisem kui üks järjepidevusmõõdik.
+          </dd>
+          <dt>Lahendus</dt>
+          <dd><strong>Rollback</strong> binaarsele oklusioonile, fikseeritud läbipaistvus, lõhed kiirte vahel — valge kiht taastatud tuttavaks.</dd>
+        </dl>
+        <p class="chain"><strong>Ahel:</strong> semantiline eesmärk (must = okludeeritud kiir) → keerukas render → tajutav kvaliteedilangus → tagasi lihtsama, kontrollitava reeglistikuga.</p>
+      </article>
+
+      <article class="why-node">
+        <h3>3. Ajaprofiil: kolm joont + must täide + ühine skaala</h3>
+        <dl>
+          <dt>Eesmärk <span class="tag user" style="font-weight:700">kasutaja</span></dt>
+          <dd>
+            Näha <em>sanity</em>: mis juhtub ilma naabrite varjuta (katkendlik hall joon) ning absoluutne ülempiir („mägi“).
+            Soov oli ka visualiseerida <strong>net blokeeritud</strong> valgust (must ala kahe kõne vahel).
+          </dd>
+          <dt>Paradoks <span class="tag user" style="font-weight:700">kasutaja</span></dt>
+          <dd>„Miks analüüsi kõver võib olla kõrgemal kui maksimumkõver?“</dd>
+          <dt>Mõtteühendus <span class="tag ai" style="font-weight:700">AI logi</span></dt>
+          <dd>
+            Erinevad kõverad kasutasid erinevat normaliseerimist; „mägi“ on globaalne füüsiline ülempiir, analüüs aga suunatud seinale + kaaludega.
+            Ilma ühise skaalata on võrdlus eksitav.
+          </dd>
+          <dt>Lahendus</dt>
+          <dd>Normaliseerimine <strong>ühe</strong> maksimumi (<code>maxSlotIntensityHill</code>) suhtes; <code>sin(alt)</code> ühtlustatud joontes, et kõik kõned oleksid samal intensiivsuse alusel.</dd>
+        </dl>
+        <p class="chain"><strong>Ahel:</strong> võrdlusõigus → ühine skaala; usaldus → füüsiline ülempiir ja naabrita kõver samas raamis.</p>
+      </article>
+
+      <article class="why-node">
+        <h3>4. Naabrid kaardil: andmed, mitte ainult joonis</h3>
+        <dl>
+          <dt>Eesmärk <span class="tag user" style="font-weight:700">kasutaja</span></dt>
+          <dd>Varjutus peab tuleneda <em>reaalsetest</em> hoonetest läheduses; debug-režiimis peab nägema, mida mootor „näeb“.</dd>
+          <dt>Andmeviga <span class="tag user" style="font-weight:700">kasutaja</span></dt>
+          <dd>Kõrgused ~225 m — ilmselt valed väljad (nt <code>korgusallika_id</code> loeti kõrguseks).</dd>
+          <dt>Lahendus</dt>
+          <dd>Backend <code>getHeightMeters</code>: ignoreeri allika-ID-sid, eelista <code>_m</code>, dm/mm heuristika; kliendil WGS84 <code>footprintWgs84</code>, 404 → Netlify fallback.</dd>
+        </dl>
+        <p class="chain"><strong>Ahel:</strong> usaldus analüüsi vastu = õiged meetrid ja õiged polügoonid; viga lähtedes → parandatud tõlgendus → kinnitused testidel.</p>
+      </article>
+
+      <article class="why-node">
+        <h3>5. Avaleht: päris diagramm, mitte „pseudograafik“</h3>
+        <dl>
+          <dt>Tagasiside <span class="tag user" style="font-weight:700">kasutaja</span></dt>
+          <dd>Lihtsad ikoonid ei sarnanenud päris analüüsi ringjoonele; taheti <strong>tegelikku</strong> salvestatud SVG-d või sama keelt.</dd>
+          <dt>Lahendus</dt>
+          <dd>Salvestatud <code>circularSvg</code> hero tsüklis; vaikimisi mini-wedge render, mis jäljendab põhiraporti keelt.</dd>
+        </dl>
+        <p class="chain"><strong>Ahel:</strong> brändi ja mõistmise järjepidevus — avaleht ei tohi lubada teistsugust „valgu keelt“ kui tööriist.</p>
+      </article>
+
+      <article class="why-node">
+        <h3>6. Oranžid taustalaigud (mitu, väiksemad)</h3>
+        <dl>
+          <dt>Kontekst <span class="tag user" style="font-weight:700">kasutaja</span></dt>
+          <dd>Esimesed tumedad laigud olid liiga tühjad / desatureeritud; taheti soojemat tooni, väiksemat fookust ja mitu laiku, et üks ei domineeriks.</dd>
+          <dt>Mõtteühendus <span class="tag ai" style="font-weight:700">AI logi</span></dt>
+          <dd>
+            Pärast paneeli tagasilükkamist peab kontrast valge teksti jaoks tulema <em>taustakihist</em>;
+            mitu laiku vähendab „üksikut musta auku“ muljet ja sobitub ülejäänud kollase „hingamisega“.
+          </dd>
+        </dl>
+      </article>
+
+      <article class="why-node">
+        <h3>7. Salvestatud profiilid (localStorage + server)</h3>
+        <dl>
+          <dt>Eesmärk <span class="tag user" style="font-weight:700">kasutaja</span></dt>
+          <dd>Säilitada analüüsi „vaade“ (sh graafikud, seinad, aadress, kategooria) ja kasutada seda avalehe tsüklis.</dd>
+          <dt>Mõtteühendus <span class="tag ai" style="font-weight:700">AI logi</span></dt>
+          <dd>Kahetasandiline salvestus: kiire lokaalne + fail serveris / Netlify funktsioon, et jagatud keskkonnas oleks sama allikas.</dd>
+        </dl>
+      </article>
+
+      <article class="why-node" id="miks-sun2-pealkiri">
+        <h3>8. Avalehe pealkiri: „Millal on valgus või vari?“ + valge/must bold</h3>
+        <dl>
+          <dt>Kasutaja sõnastatud põhjus</dt>
+          <dd>
+            <span class="tag ai" style="font-weight:700">puudub</span> — muudatus telliti ilma lühikese „miks“ lauseta;
+            see lõik dokumenteerib <strong>AI oletuse</strong>, mitte sinu otsest tsitaati.
+          </dd>
+          <dt>Mõtteühendus <span class="tag ai" style="font-weight:700">AI logi (oletus)</span></dt>
+          <dd>
+            <strong>„Kus“ → „Millal“:</strong> tööriist vastab eelkõige <em>aja</em> ja <em>aja jooksul muutuvate</em> valgus-/varjumustrite kohta
+            (päevane profiil, aastaring, aknad), mitte ainult ühe geopunkti „kus päike füüsiliselt asub“.
+            Üks küsimus seab kõrvuti <strong>valguse</strong> ja <strong>vari</strong> — sama komplementaarpaar, mida ringdiagramm loeb
+            (valged kiired vs tumedam kiht), nii et hero copy õpetab lugema graafikut enne analüüsi avamist.
+          </dd>
+          <dd>
+            <strong>Valge paks „valgus“, must paks „vari“:</strong> tahtlik <em>semiootiline sidumine</em> diagrammi värvikeelega:
+            valge = valgus, must = vari. See erineb varasemast probleemist, kus <em>must</em> kasutati <strong>UI rõhuna</strong>
+            (aktiivne kategooria) ja põrkes kokku diagrammi musta kihiga — siin on must seotud sõna <strong>„vari“</strong> tähendusega,
+            mitte „milline rida on valitud“, seega ristumine on kontrollitud, mitte juhuslik.
+          </dd>
+          <dd>
+            <strong>Ülejäänud pealkiri font-weight 600:</strong> rõhk jääb kahele mõistele, et need loeksid kui diagrammi legend enne sisseminekut.
+          </dd>
+          <dt>Tehniline lahendus</dt>
+          <dd>
+            <code>sun2.html</code>: <code>&lt;span class="hl-valgus"&gt;</code> ja <code>&lt;span class="hl-vari"&gt;</code>;
+            valge / peaaegu must, mõlemal <code>font-weight: 800</code>, ümbritsev <code>.hero-heading</code> kergem (600).
+          </dd>
+        </dl>
+        <p class="chain">
+          <strong>Ahel (oletus):</strong> täpsem sõnastus toote olemusest (aeg + valgus/vari paar) → typograafia jäljendab diagrammi keelt →
+          vähendab tõlgenduslünka enne kaardi/analüüsi sammu. Kui tegelik põhjus oli teine, asenda see lõik oma sõnadega.
+        </p>
+      </article>
+
+    <!-- CASSTUDY:SYNC:WHY -->
+<p class="casestudy-sync-why-empty muted">Ükski kirje pole märgitud <code>whyArticle: true</code> — käsitsi „Miks-ahelad“ jäävad põhiliseks.</p>
+    <!-- /CASSTUDY:SYNC:WHY -->
+    </section>
+
+    <section class="notes">
+      <h2>Kuidas seda lugeda</h2>
+      <ul>
+        <li><strong>Muudatuste logi</strong> — <a href="#casestudy-changelog-auto">automaatne sektsioon</a>: <code>npm run casestudy</code> (git-ingest + sync).</li>
+        <li><strong>Kaks SVG-d</strong> — ülemine = kogu toode; <a href="#sun2-tree">teine</a> = ainult <code>sun2</code> avaleht. Allpool iga puu võib olla <em>sünk-kiri</em> sama logi põhjal. Oranž katkend SVG-s: lühike „miks“ (vt ka <a href="#miks">Miks-ahelad</a>).</li>
+        <li><strong>Püstine voog</strong> — visioon jaguneb kolmeks sambaks (kaart, arvutus, avaleht).</li>
+        <li><strong>Violetne katkendjoon</strong> — arendustsükkel: eksperiment → tagasiside → rollback või uus katse.</li>
+      </ul>
+      <div class="recursion">
+        <strong>Rekursiooni mõiste siin:</strong> probleemi lahendamine ei ole üksik „if-else“ otsus vaid korduv protsess —
+        sageli naased sama koodikohani (nt graafiku render) paremate reeglitega. Visuaalselt näitab seda tagurpidi või suletud kaar diagrammil.
+      </div>
+      <h2>Viited</h2>
+      <ul>
+        <li><a href="sun2.html">sun2.html</a> — avaleht</li>
+        <li><a href="sun.html">sun.html</a> — analüüs</li>
+        <li><a href="sun.js">sun.js</a> — arvutus ja joonised</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    Kusvalgus — sisemine case study. Ei ole kasutajaliidese osa; vajadusel eemalda lingist või kaitse parooliga.
+  </footer>
+</body>
+</html>

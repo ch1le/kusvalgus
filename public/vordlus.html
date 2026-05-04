@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>kusvalgus · Päikesevalguse võrdlus</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Raleway:wght@300;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card-bg: #ffffff;
+      --border: #d9d9d9;
+      --text-headline: #333333;
+      --text-body: #1e1e1e;
+      --muted: #757575;
+      --button-bg: #2c2c2c;
+      --button-border: #2c2c2c;
+      --button-text: #f5f5f5;
+      --error: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text-body);
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      width: 400px;
+      max-width: calc(100% - 24px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 16px 16px 0;
+      /* remove floating card shadow */
+      box-shadow: none;
+      position: absolute;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+    }
+
+    header {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .hero-icon {
+      position: fixed;
+      bottom: 40px;
+      left: 0;
+      right: 0;
+      height: 48px;
+      font-family: 'Raleway', system-ui, sans-serif;
+      font-weight: 700;
+      font-size: 48px;
+      line-height: 48px;
+      text-align: center;
+      color: var(--text-headline);
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    h1 {
+      margin: 0;
+      width: 400px;
+      font-family: 'Raleway', system-ui, sans-serif;
+      font-weight: 700;
+      font-size: 16px;
+      line-height: 22px;
+      color: var(--text-headline);
+    }
+
+    .subtitle {
+      margin: 0;
+      width: 369px;
+      font-family: 'Raleway', system-ui, sans-serif;
+      font-weight: 300;
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--text-body);
+    }
+
+    .helper-row {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 12px;
+      width: 391px;
+      height: 34px;
+    }
+
+    .helper-arrow {
+      width: 19px;
+      height: 25px;
+      font-family: system-ui, sans-serif;
+      font-style: italic;
+      font-weight: 100;
+      font-size: 20px;
+      line-height: 25px;
+      color: #000000;
+    }
+
+    .helper {
+      margin: 0;
+      font-family: 'Raleway', system-ui, sans-serif;
+      font-weight: 300;
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--text-body);
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .search-bar,
+    .compare-section {
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
+      padding: 0;
+      gap: 12px;
+      width: 338px;
+      height: 40px;
+    }
+
+    .input-with-suggestions {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .search-bar input,
+    .compare-section input {
+      flex: 1;
+      min-width: 240px;
+      height: 40px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1;
+      color: var(--text-body);
+    }
+
+    .search-bar input::placeholder,
+    .compare-section input::placeholder {
+      color: var(--muted);
+    }
+
+    .search-bar input:focus,
+    .compare-section input:focus {
+      outline: none;
+      box-shadow: 0 0 0 1px #111827;
+    }
+
+    .search-bar button,
+    .compare-section .add-btn {
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: row;
+      justify-content: center;
+      align-items: center;
+      padding: 8px 10px;
+      gap: 6px;
+      min-width: 80px;
+      height: 32px;
+      background: var(--button-bg);
+      border: 1px solid var(--button-border);
+      border-radius: 8px;
+      font-family: 'Raleway', system-ui, sans-serif;
+      font-weight: 600;
+      font-size: 12px;
+      line-height: 1;
+      color: var(--button-text);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .search-bar button:disabled,
+    .compare-section .add-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .suggestions {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08);
+      max-height: 160px;
+      overflow-y: auto;
+      font-size: 12px;
+    }
+
+    .suggestion-item {
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+
+    .suggestion-item:hover {
+      background: #f3f4f6;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-role {
+      margin-left: 6px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .legend-remove {
+      margin-left: 6px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 12px;
+      line-height: 1;
+      color: var(--muted);
+    }
+
+    .legend-remove:hover {
+      color: var(--text-body);
+    }
+
+    .legend-swap {
+      margin: 0 4px;
+      padding: 0;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      color: var(--muted);
+    }
+
+    .legend-swap:hover {
+      color: var(--text-body);
+    }
+
+    .message {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .message.error { color: var(--error); }
+    .message.success { color: #15803d; }
+
+    #map {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+      z-index: 0;
+    }
+
+    footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 0.25rem 1rem 0.25rem;
+      font-size: 0.7rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.92);
+    }
+
+    footer a {
+      color: var(--muted);
+      text-decoration-thickness: 0.08em;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div class="app-shell">
+    <header>
+      <h1>Uue eluaseme otsingul on päikesevalgus tähtis.</h1>
+      <p class="subtitle">
+        See tööriist aitab sul võrrelda kahe hoone orientatsiooni ja päikesevalgust.
+      </p>
+      <p class="subtitle">
+        <strong>Alusta hoonega, mille elamise päikesevalgustingimused on sulle tuttavad</strong> –
+        aadressi järgi või kaardilt hoonet klõpsates. Seejärel lisa teine hoone võrdluseks.
+      </p>
+    </header>
+
+    <div class="stack">
+      <div class="helper-row">
+        <span class="helper-arrow">↓</span>
+        <p class="helper">
+          1. Alushoone – koht, mille päikesevalgus on sulle tuttav
+        </p>
+      </div>
+      <div class="search-bar">
+        <div class="input-with-suggestions">
+          <input
+            type="text"
+            id="address"
+            placeholder="nt. Raua 24, Tallinn"
+            autocomplete="off"
+            enterkeyhint="search"
+          >
+          <div id="address-suggestions" class="suggestions" style="display: none;"></div>
+        </div>
+        <button type="button" id="search">sea alushoone</button>
+      </div>
+      <div class="helper-row">
+        <span class="helper-arrow">↓</span>
+        <p class="helper">
+          2. Võrdlushoone – uus või kaheldav aadress, mida tahad võrrelda
+        </p>
+      </div>
+      <div class="compare-section">
+        <div class="input-with-suggestions">
+          <input
+            type="text"
+            id="compare-address"
+            placeholder="nt. Tööstuse 47a, Tallinn"
+            autocomplete="off"
+            enterkeyhint="done"
+          >
+          <div id="compare-suggestions" class="suggestions" style="display: none;"></div>
+        </div>
+        <button type="button" id="add-compare" class="add-btn">lisa võrdlusse</button>
+      </div>
+      <p class="helper" style="margin-top: 4px;">
+        Võid hoone ka kaardilt valida – suumi piirkonda ja klõpsa tuttaval hoonel.
+      </p>
+    </div>
+
+    <div id="legend" class="legend" style="display: none;"></div>
+    <div id="message" class="message muted" role="status" aria-live="polite"></div>
+  </div>
+
+  <div class="hero-icon" aria-hidden="true">☀️</div>
+
+  <footer>
+    Aadressi andmed: <a href="https://geoportaal.maaamet.ee/eng/Services/Address-Data-Geocoding-p873.html" target="_blank" rel="noopener">Maa-amet In-ADS</a>.
+    Hoone kuju: <a href="https://geoportaal.maaamet.ee/eng/Services/Public-WMS-WFS-Service-p346.html" target="_blank" rel="noopener">ETAK WFS</a> (gsavalik.envir.ee).
+    Kaardipõhi: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "casestudy:sync": "node scripts/sync-casestudy.mjs",
+    "casestudy:ingest": "node scripts/casestudy-ingest-git.mjs",
+    "casestudy": "node scripts/casestudy-ingest-git.mjs && node scripts/sync-casestudy.mjs"
   },
   "dependencies": {
     "cors": "^2.8.5",

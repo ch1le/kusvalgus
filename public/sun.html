@@ -1,11 +1,54 @@
 <!DOCTYPE html>
-<html lang="et">
+<html lang="et" class="sun-page">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hoone päikeseprofiil</title>
+  <title>Päikeseprofiil · kusvalgus</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Lato:wght@300;400;700&family=Raleway:wght@300;400&display=swap">
+  <script>
+    document.documentElement.classList.add('step1-anchor-boot');
+  </script>
   <style>
+    /* Typography system (sun) — use these tokens for consistency */
+    :root,
+    html.sun-page {
+      --ff-callout: 'Lato', system-ui, -apple-system, sans-serif;
+      --fs-callout: 56px;
+      --fw-callout-light: 300;
+      --clr-callout: #1a1a1a;
+
+      --ff-score-word: 'Lato', system-ui, -apple-system, sans-serif;
+      --fs-score-word: 56px;
+      --fw-score-word: 700;
+
+      --ff-score-pct: 'Caveat', 'Bradley Hand', 'Segoe Print', cursive;
+      --fs-score-pct: 48pt;
+      --fw-score-pct: 700;
+
+      --ff-disambig: 'Inter', system-ui, -apple-system, sans-serif;
+      --fs-disambig: 16pt;
+      --clr-disambig: #ca8a04;
+      --clr-accent: #ca8a04;
+      --clr-accent-focus: #a16207;
+
+      --ff-ui: 'Lato', system-ui, -apple-system, sans-serif;
+      --fs-btn: 0.9rem;
+      --fw-btn: 600;
+      --fs-input: 1rem;
+      --fw-input: 400;
+      /* Placeholders: match input field (Lato), not body/disambig */
+      --clr-placeholder: #737373;
+
+      /* Secondary / system / links: distinct from body text */
+      --ff-meta: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --fs-meta: 0.875rem;
+      --clr-meta: #3f3a36;
+      --clr-stats: #292524;
+
+    }
+
     * { box-sizing: border-box; }
     html, body {
       height: 100%;
@@ -23,85 +66,165 @@
       height: 100%;
       z-index: 0;
     }
-    /* Parent for the two panels – same idea as first page .content but fixed at top */
-    .panel-wrapper {
+    .sun-header-badge {
       position: fixed;
       top: 12px;
+      left: 12px;
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      background: #f3df75;
+      z-index: 30;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
+      pointer-events: none;
+    }
+    .sun-header-badge img {
+      position: absolute;
       left: 50%;
+      top: 54%;
+      width: 22px;
+      height: auto;
+      transform: translate(-50%, -50%);
+      display: block;
+    }
+    /* Parent for the stacked panels – centered above bottom edge on wide screens */
+    .panel-wrapper {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      right: auto;
+      top: auto;
       transform: translateX(-50%);
-      max-width: 420px;
-      width: min(420px, 100% - 24px);
+      max-width: 520px;
+      width: min(520px, calc(100vw - 64px));
       display: flex;
       flex-direction: column;
       gap: 0;
       z-index: 10;
+      max-height: calc(100vh - 64px);
+      overflow-x: hidden;
+      overflow-y: auto;
+      padding-bottom: 0;
     }
-    /* Panel: first has zigzag top + straight bottom; second has straight top + zigzag bottom (no dividing zigzag) */
-    .panel {
-      max-width: 420px;
+    html.step1-anchor-boot .panel-wrapper {
+      visibility: hidden;
+    }
+    /* Keep initial search field anchored to first page location. */
+    body.is-step1-view .panel-wrapper {
+      max-height: calc(100vh - 64px);
+    }
+    body.is-step1-view:not(.step1-anchor-ready) .panel-wrapper {
+      visibility: hidden;
+    }
+    /* Full-width bottom sheet on small screens (position applied in JS + class for height) */
+    body.panel-layout-mobile .panel-wrapper {
+      max-height: min(92dvh, 100vh);
+      padding-bottom: env(safe-area-inset-bottom, 0);
+    }
+    body.panel-layout-mobile .panel-wrapper .panel.panel-root {
+      max-width: none;
       width: 100%;
-      background: #fef08a;
+      padding: 0;
+    }
+    @media (max-width: 640px) {
+      .panel-wrapper {
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        top: auto !important;
+        width: 100% !important;
+        max-width: none !important;
+        transform: none; /* JS controls mobile translateY for drag behavior */
+      }
+      .panel-wrapper .panel.panel-root {
+        max-width: none !important;
+        width: 100% !important;
+        padding: 0 !important;
+      }
+      .panel-wrapper .panel.panel-root .panel-content {
+        max-width: 520px;
+        margin-left: auto;
+        margin-right: auto;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 24px;
+      }
+      body.is-step1-view .panel-wrapper .panel.panel-root .panel-content {
+        padding: 8px 16px 12px;
+      }
+    }
+    /* Single-panel simplified mode */
+    #panelStep2Wrap,
+    #panelStep4Wrap {
+      display: none !important;
+    }
+    .panel-root,
+    .panel-root.has-next-panel {
+      clip-path: none !important;
+      border-radius: 0 !important;
+    }
+    .panel {
+      max-width: 520px;
+      width: 100%;
+      background: #f3df75;
       color: #1a1a1a;
-      padding: 1.5rem 1.5rem 8px;
-      border-radius: 12px;
-    }
-    .panel-wrapper > .panel:last-child {
-      padding-bottom: 2rem;
-    }
-    .panel-wrapper > *:last-child > .panel {
-      padding-bottom: 2rem;
-    }
-    .panel-wrapper > .panel {
-      clip-path: polygon(
-        0 0, 2.5% 12px, 5% 0, 7.5% 12px, 10% 0, 12.5% 12px, 15% 0, 17.5% 12px, 20% 0, 22.5% 12px, 25% 0,
-        27.5% 12px, 30% 0, 32.5% 12px, 35% 0, 37.5% 12px, 40% 0, 42.5% 12px, 45% 0, 47.5% 12px, 50% 0,
-        52.5% 12px, 55% 0, 57.5% 12px, 60% 0, 62.5% 12px, 65% 0, 67.5% 12px, 70% 0, 72.5% 12px, 75% 0,
-        77.5% 12px, 80% 0, 82.5% 12px, 85% 0, 87.5% 12px, 90% 0, 92.5% 12px, 95% 0, 97.5% 12px, 100% 0,
-        100% 100%, 0 100%, 0 0
-      );
-    }
-    /* Last-visible panel block: straight top, zigzag bottom (class toggled in JS so hidden step3 doesn’t steal :last-child) */
-    .panel-wrapper > .panel-step2-wrap.is-last-panel > .panel {
-      clip-path: polygon(
-        0 0, 100% 0, 100% 100%, 97.5% calc(100% - 12px), 95% 100%, 92.5% calc(100% - 12px), 90% 100%, 87.5% calc(100% - 12px), 85% 100%, 82.5% calc(100% - 12px), 80% 100%,
-        77.5% calc(100% - 12px), 75% 100%, 72.5% calc(100% - 12px), 70% 100%, 67.5% calc(100% - 12px), 65% 100%, 62.5% calc(100% - 12px), 60% 100%,
-        57.5% calc(100% - 12px), 55% 100%, 52.5% calc(100% - 12px), 50% 100%, 47.5% calc(100% - 12px), 45% 100%, 42.5% calc(100% - 12px), 40% 100%,
-        37.5% calc(100% - 12px), 35% 100%, 32.5% calc(100% - 12px), 30% 100%, 27.5% calc(100% - 12px), 25% 100%, 22.5% calc(100% - 12px), 20% 100%,
-        17.5% calc(100% - 12px), 15% 100%, 12.5% calc(100% - 12px), 10% 100%, 7.5% calc(100% - 12px), 5% 100%, 2.5% calc(100% - 12px), 0 100%, 0 0
-      );
-      position: relative;
-      border-radius: 0 0 12px 12px;
-    }
-    .panel-wrapper > .panel:not(:last-child) {
-      border-radius: 12px 12px 0 0;
-      position: relative;
-    }
-    .panel-wrapper > .panel:not(:last-child)::after {
-      content: "";
-      position: absolute;
-      left: 1.5rem;
-      right: 1.5rem;
-      bottom: 0;
-      height: 1px;
-      background: rgba(0,0,0,0.2);
-    }
-    /* Divider only on non-last-visible panels (class toggled in JS) */
-    .panel-wrapper > .panel-step2-wrap:not(.is-last-panel) > .panel {
-      position: relative;
-    }
-    .panel-wrapper > .panel-step2-wrap:not(.is-last-panel) > .panel::after {
-      content: "";
-      position: absolute;
-      left: 1.5rem;
-      right: 1.5rem;
-      bottom: 0;
-      height: 1px;
-      background: rgba(0,0,0,0.2);
-    }
-    .panel-wrapper > *:not(:first-child):not(:last-child) .panel {
+      padding: 0;
       border-radius: 0;
-      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
-      padding-top: 8px;
+      overflow: hidden;
+    }
+    .panel:not(.panel-root) {
+      padding: 24px;
+    }
+    .panel-content {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 520px;
+      margin-left: auto;
+      margin-right: auto;
+      padding: 24px;
+    }
+    /* Step 1 (pageload): match ruumiplaan panel padding; revert when analysis view */
+    body.is-step1-view .panel.panel-root > .panel-content {
+      padding: 8px 16px 12px;
+    }
+
+    .panel-root {
+      clip-path: none;
+    }
+
+    .panel-root.has-next-panel {
+      border-radius: 0;
+      clip-path: none;
+    }
+
+    .panel-step2-wrap .panel {
+      border-radius: 0;
+    }
+
+    .panel-step2-wrap.is-last-panel .panel {
+      clip-path: none;
+      border-radius: 0;
+    }
+
+    .panel-wrapper > .panel.is-last-panel .panel-content {
+      padding-bottom: 24px;
+    }
+    .panel-step2-wrap.is-last-panel .panel {
+      padding-bottom: 24px;
+    }
+
+    .panel-step2-wrap::before {
+      content: '';
+      position: absolute;
+      left: 1.5rem;
+      right: 1.5rem;
+      top: 0;
+      height: 1px;
+      background: rgba(0, 0, 0, 0.16);
+      z-index: 2;
+    }
+    .panel-step2-wrap::before {
+      display: none !important;
     }
     .panel-step2-wrap {
       position: relative;
@@ -114,11 +237,32 @@
       color: #1a1a1a;
       margin: 0 0 0.5rem 0;
     }
+    .callout {
+      font-family: var(--ff-callout);
+      font-size: var(--fs-callout);
+      font-weight: var(--fw-callout-light);
+      letter-spacing: 0.01em;
+      line-height: 1.08;
+      margin: 0 0 1.5rem 0;
+      color: var(--clr-callout);
+    }
+    /* Beat .panel h2 { font-size: 1.35rem } for step callouts */
+    .panel h2.callout {
+      margin: 0 0 1.5rem 0;
+      font-family: var(--ff-callout);
+      font-size: var(--fs-callout);
+      font-weight: var(--fw-callout-light);
+      letter-spacing: 0.01em;
+      line-height: 1.08;
+      color: var(--clr-callout);
+    }
     .panel p {
       margin: 0 0 0.75rem 0;
-      font-size: 1rem;
-      line-height: 1.5;
-      color: #333;
+      font-family: var(--ff-disambig);
+      font-size: var(--fs-disambig);
+      font-weight: 400;
+      line-height: 1.35;
+      color: var(--clr-disambig);
     }
     .row {
       display: flex;
@@ -130,27 +274,33 @@
     .row input[type="text"] {
       flex: 1;
       padding: 0.65rem 1rem;
-      font-size: 1rem;
+      font-family: var(--ff-ui);
+      font-size: var(--fs-input);
+      font-weight: var(--fw-input);
       color: #1a1a1a;
       background: #fff;
-      border: 1px solid #ca8a04;
+      border: 1px solid var(--clr-accent);
       border-radius: 8px;
       outline: none;
     }
     .row input[type="text"]::placeholder {
-      color: #737373;
+      color: var(--clr-placeholder);
+      opacity: 1;
+      font-family: var(--ff-ui);
+      font-size: var(--fs-input);
     }
     .row input[type="text"]:focus {
-      border-color: #a16207;
+      border-color: var(--clr-accent-focus);
     }
     .row button {
       padding: 0.65rem 1.25rem;
       border-radius: 8px;
-      border: 1px solid #ca8a04;
+      border: 1px solid var(--clr-accent);
       background: #fff;
       color: #1a1a1a;
-      font-size: 0.9rem;
-      font-weight: 600;
+      font-family: var(--ff-ui);
+      font-size: var(--fs-btn);
+      font-weight: var(--fw-btn);
       cursor: pointer;
       white-space: nowrap;
       transition: background 0.15s;
@@ -162,39 +312,827 @@
       opacity: 0.5;
       cursor: default;
     }
-    #step1Block { }
-    #selectedBlock {
+    /* Step 1 layout (ruumiplaan-aligned): header → body (content + footer) */
+    #step1Block.step1-panel-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .step1-panel-header {
+      padding: 0;
+      flex-shrink: 0;
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+    .step1-panel-header:active {
+      cursor: grabbing;
+    }
+    .step1-drag-icon {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 4px 0 8px;
+    }
+    .step1-drag-icon__row {
+      display: flex;
+      gap: 3px;
+    }
+    .step1-drag-icon__row span {
+      display: block;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(26, 26, 26, 0.45);
+    }
+    .step1-mobile-toggle {
+      display: none;
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      color: #1a1a1a;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+      margin: 0;
+    }
+    .step1-mobile-toggle svg {
+      display: block;
+    }
+    .step1-header-actions {
       display: flex;
       align-items: center;
-      gap: 0.5rem 0.75rem;
+      gap: 10px;
+      margin: 0 0 8px;
+    }
+    .step1-panel-body {
       padding: 0;
-      flex-wrap: wrap;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 24px;
+      text-align: left;
     }
-    #selectedBlock .address-label {
-      font-size: 0.9rem;
-      color: #57534e;
+    .step1-panel-content {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 16px;
+      text-align: left;
+      padding: 8px 16px 0;
     }
-    #selectedBlock .address-name {
-      font-size: 1rem;
-      font-weight: 600;
+    #step1Block .step1-callout {
+      margin: 0;
+      font-family: 'Lato', system-ui, sans-serif;
+      font-size: 42px;
+      font-weight: 300;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
       color: #1a1a1a;
-      flex: 1;
-      min-width: 0;
     }
-    #selectedBlock .muuda-btn {
-      padding: 0.4rem 0.75rem;
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: #57534e;
-      background: transparent;
-      border: 1px solid #a16207;
+    #step1Block .step1-callout .callout-valgus {
+      color: #ffffff;
+      font-weight: 700;
+    }
+    #step1Block .step1-callout .callout-vari {
+      color: inherit;
+      font-weight: 700;
+    }
+    #step1Block .hero-panel-lead {
+      margin: 0;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 140%;
+      color: #aa7300;
+    }
+    #step1Block .step1-panel-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #step1Block .step1-address-field {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+      margin: 0;
+    }
+    #step1Block .step1-address-field input[type="text"] {
+      width: 100%;
+      padding: 12px 44px 12px 14px;
+      border: 1px solid #9ca3af;
+      border-radius: 8px;
+      background: #fff;
+      font-family: 'Raleway', system-ui, sans-serif;
+      font-size: 16px;
+      font-weight: 400;
+      color: #1a1a1a;
+      outline: none;
+    }
+    #step1Block .step1-address-field input[type="text"]::placeholder {
+      color: #6b7280;
+      opacity: 1;
+    }
+    #step1Block .step1-address-field input[type="text"]:focus {
+      border-color: #78716c;
+      box-shadow: 0 0 0 2px rgba(170, 115, 0, 0.2);
+    }
+    #step1Block .step1-address-search {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: none;
       border-radius: 6px;
+      background: transparent;
       cursor: pointer;
-      transition: background 0.15s, color 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #57534e;
     }
-    #selectedBlock .muuda-btn:hover {
-      background: #fef9c3;
+    #step1Block .step1-address-search:hover {
+      background: rgba(0, 0, 0, 0.06);
       color: #1a1a1a;
+    }
+    #step1Block .step1-address-search:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    #step1Block .step1-address-search svg {
+      display: block;
+    }
+    .step1-panel-footer {
+      padding: 0 16px;
+    }
+    #step1Block .step1-map-link {
+      font-family: 'Raleway', system-ui, sans-serif;
+      font-size: 14px;
+      font-weight: 300;
+      line-height: 140%;
+      color: #1a1a1a;
+      text-decoration: none;
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      text-align: left;
+    }
+    #step1Block .step1-map-link:hover {
+      color: #000;
+    }
+    @media (max-width: 640px) {
+      .step1-drag-icon {
+        display: none;
+      }
+      .step1-mobile-toggle {
+        display: inline-flex;
+      }
+      .step1-header-actions {
+        display: inline-flex;
+      }
+      .selected-mobile-toggle {
+        display: inline-flex !important;
+      }
+      .selected-drag-icon {
+        display: none !important;
+      }
+    }
+    #step1Block .show-intro-btn {
+      display: none;
+      align-self: auto;
+      margin: 0;
+      padding: 0;
+      border: none;
+      background: transparent;
+      font-family: var(--ff-meta);
+      font-size: var(--fs-meta);
+      font-weight: 400;
+      color: var(--clr-meta);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+      transition: color 0.15s;
+      cursor: pointer;
+    }
+    #step1Block .show-intro-btn:hover {
+      color: #1a1a1a;
+    }
+    #selectedBlock {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      padding: 0;
+    }
+    .selected-panel-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .selected-panel-header {
+      padding: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 0 0 8px;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+    .selected-panel-header:active {
+      cursor: grabbing;
+    }
+    .selected-mobile-toggle {
+      display: none;
+    }
+    .selected-drag-icon {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 4px 0 8px;
+    }
+    .selected-drag-icon__row {
+      display: flex;
+      gap: 3px;
+    }
+    .selected-drag-icon__row span {
+      display: block;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(26, 26, 26, 0.45);
+    }
+    .selected-header-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Raleway', system-ui, sans-serif;
+      font-size: 14px;
+      font-weight: 300;
+      line-height: 140%;
+      color: #1a1a1a;
+    }
+    .selected-header-meta .address-name {
+      margin: 0;
+      text-align: right;
+      color: inherit;
+      text-decoration: none;
+    }
+    .selected-close-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border: none;
+      background: transparent;
+      color: #1a1a1a;
+      padding: 0;
+      cursor: pointer;
+    }
+    .selected-close-btn:hover {
+      color: #000;
+    }
+    #selectedBlock.is-minimized #selectionStepCallout,
+    #selectedBlock.is-minimized #selectionHint,
+    #selectedBlock.is-minimized #analysisDeck {
+      display: none;
+    }
+    .selected-panel-body {
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 24px;
+      text-align: left;
+    }
+    .selected-panel-content {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      text-align: left;
+      padding: 8px 16px 0;
+    }
+    .selected-panel-footer {
+      padding: 0 16px;
+    }
+    .first-ray-info {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 140%;
+      color: #aa7300;
+    }
+    .day-ray-controls {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      font-family: 'Inter', system-ui, sans-serif;
+      color: #aa7300;
+      width: 100%;
+    }
+    .day-ray-controls-label {
+      font-size: 14px;
+      line-height: 140%;
+    }
+    .day-ray-date {
+      appearance: none;
+      -webkit-appearance: none;
+      background: #fff;
+      border: 1px solid #cfcfcf;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: 'Raleway', system-ui, sans-serif;
+      font-size: 15px;
+      color: #1f2937;
+    }
+    .day-ray-date-hidden {
+      display: none;
+    }
+    .day-ray-calendar {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid #d9d9d9;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-sizing: border-box;
+      touch-action: manipulation;
+    }
+    .day-ray-calendar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .day-ray-cal-nav {
+      border: 1px solid #d1d5db;
+      background: #fff;
+      color: #374151;
+      border-radius: 8px;
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+      padding: 0;
+    }
+    .day-ray-cal-title {
+      font-family: 'Raleway', system-ui, sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      color: #1f2937;
+      text-align: center;
+      flex: 1;
+    }
+    .day-ray-weekdays,
+    .day-ray-days {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+      width: 100%;
+    }
+    .day-ray-weekday {
+      text-align: center;
+      font-family: 'Raleway', system-ui, sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      color: #6b7280;
+      padding: 2px 0;
+    }
+    .day-ray-day {
+      border: 1px solid transparent;
+      background: #fff;
+      color: #1f2937;
+      border-radius: 8px;
+      height: 30px;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      touch-action: manipulation;
+    }
+    .day-ray-day.is-outside {
+      color: #9ca3af;
+      cursor: default;
+      pointer-events: none;
+    }
+    .day-ray-day.is-selected {
+      background: #facc15;
+      border-color: #eab308;
+      color: #111827;
+      font-weight: 700;
+    }
+    .first-ray-events {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .first-ray-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .first-ray-badge {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: #facc15;
+      color: #1a1a1a;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Lato', system-ui, sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .first-ray-time-line {
+      display: none;
+      margin: 0;
+      width: 100%;
+    }
+    .day-summary-block {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      width: 100%;
+    }
+    .day-summary-title {
+      margin: 0;
+    }
+    .day-summary-date-btn {
+      border: none;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+      padding: 0;
+      cursor: pointer;
+    }
+    .day-summary-hours-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .day-summary-gauge {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid #ffffff;
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .day-summary-gauge-fill {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: calc(var(--fill, 0) * 100%);
+      background: #ffffff;
+      transition: height 180ms ease;
+      opacity: 0.96;
+    }
+    .day-summary-gauge img {
+      position: absolute;
+      inset: 5px;
+      width: calc(100% - 10px);
+      height: calc(100% - 10px);
+      object-fit: contain;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .day-summary-hours {
+      margin: 0;
+      font-family: 'Lato', system-ui, sans-serif;
+      font-size: 42px;
+      line-height: 1.12;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 0.01em;
+    }
+    .day-summary-placeholder {
+      margin: 0;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 140%;
+      color: #aa7300;
+    }
+    .day-summary-date-picker {
+      display: none;
+    }
+    .selected-back-btn {
+      font-family: 'Raleway', system-ui, sans-serif;
+      font-size: 14px;
+      font-weight: 300;
+      line-height: 140%;
+      color: #1a1a1a;
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+    #lightStory {
+      width: 100%;
+      margin: 0.35rem 0 0.35rem 0;
+      font-family: var(--ff-disambig);
+      font-weight: 400;
+      font-synthesis: none;
+      font-size: var(--fs-disambig);
+      line-height: 1.35;
+      letter-spacing: 0.01em;
+      color: var(--clr-disambig);
+    }
+    .light-aggregate-score {
+      width: 100%;
+      margin: 0;
+      padding-top: 0.5rem;
+      font-family: var(--ff-score-word);
+      line-height: 1.12;
+      letter-spacing: 0.01em;
+      color: var(--clr-callout);
+      text-align: left;
+      position: relative;
+      pointer-events: none;
+    }
+    .analysis-slide[data-analysis-slide="1"] .analysis-slide-inner,
+    .analysis-slide[data-analysis-slide="2"] .analysis-slide-inner {
+      gap: 8px;
+    }
+    .light-aggregate-score .score-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      align-items: stretch;
+    }
+    .light-aggregate-score .score-verdict-row,
+    .light-aggregate-score .score-note-row {
+      width: 100%;
+      text-align: left;
+    }
+    .light-aggregate-score .score-num-row {
+      width: 100%;
+      text-align: right;
+    }
+    .light-aggregate-score .score-line {
+      display: block;
+      font-family: var(--ff-score-pct);
+      font-size: var(--fs-score-pct);
+      font-weight: var(--fw-score-pct);
+      line-height: 1.02;
+      letter-spacing: 0.01em;
+      font-synthesis: none;
+      text-decoration: underline;
+      text-decoration-style: wavy;
+      text-decoration-color: currentColor;
+      text-decoration-thickness: 0.08em;
+      text-underline-offset: 0.12em;
+      -webkit-text-decoration-line: underline;
+      -webkit-text-decoration-style: wavy;
+    }
+    .light-aggregate-score .score-verdict {
+      display: block;
+      font-family: var(--ff-score-word);
+      font-size: var(--fs-score-word);
+      font-weight: var(--fw-score-word);
+      line-height: 1.08;
+      letter-spacing: 0.01em;
+      margin: 0 0 0.12rem 0;
+      font-synthesis: none;
+      color: var(--clr-callout);
+    }
+    .light-aggregate-score .score-note {
+      display: block;
+      margin: 0;
+      font-family: var(--ff-disambig);
+      font-size: var(--fs-disambig);
+      font-weight: 400;
+      line-height: 1.35;
+      letter-spacing: 0.01em;
+      color: var(--clr-disambig);
+    }
+    .light-aggregate-score .score-note .band-word {
+      font-family: var(--ff-disambig);
+      font-weight: 500;
+      font-synthesis: none;
+    }
+    .light-aggregate-score.score-band-great .score-line,
+    .light-aggregate-score.score-band-great .score-verdict {
+      color: #14532d;
+    }
+    .light-aggregate-score.score-band-mid .score-line,
+    .light-aggregate-score.score-band-mid .score-verdict {
+      color: var(--clr-callout);
+    }
+    .light-aggregate-score.score-band-low .score-verdict {
+      color: #6a6a6a;
+    }
+    .light-aggregate-score.score-band-low .score-line {
+      color: #4a4a4a;
+    }
+    .analysis-divider {
+      display: none;
+    }
+    /* Hide analysis controls (simplified view) */
+    #muudaBtn {
+      display: none !important;
+    }
+    /* Center + resize diagrams to container width */
+    #sunTimeProfile {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    /* Annual graph: outer wrap + inner frame scaled to panel (520px) width; slide gap vs score is 8px on .analysis-slide-inner */
+    .sun-report-graphic-wrap {
+      width: 100%;
+      max-width: 520px;
+      margin-left: auto;
+      margin-right: auto;
+      display: flex;
+      justify-content: center;
+      align-self: flex-start;
+      position: relative;
+      box-sizing: border-box;
+    }
+    .sun-report-graphic-frame {
+      width: 100%;
+      max-width: 520px;
+      margin: 0;
+      box-sizing: border-box;
+      line-height: 0;
+      height: fit-content;
+    }
+    #sunGraphDescription {
+      width: 100%;
+      max-width: 520px;
+      margin: 0;
+      font-family: var(--ff-disambig);
+      font-size: var(--fs-disambig);
+      font-weight: 400;
+      line-height: 1.35;
+      letter-spacing: 0.01em;
+      color: var(--clr-disambig);
+      text-align: left;
+    }
+    /* Width fills frame; height follows tight viewBox aspect (wider than tall), not 1:1 */
+    #sunReportGraphicMount svg {
+      width: 100% !important;
+      height: auto !important;
+      max-height: none;
+      aspect-ratio: auto;
+      display: block;
+    }
+    .sun-hours-split-wrap {
+      width: 100%;
+      max-width: 520px;
+      margin-left: auto;
+      margin-right: auto;
+      display: none;
+      justify-content: center;
+      align-self: flex-start;
+      position: relative;
+      box-sizing: border-box;
+    }
+    .sun-hours-split-frame {
+      width: 100%;
+      max-width: 520px;
+      margin: 0;
+      box-sizing: border-box;
+    }
+    .sun-hours-split-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      width: 100%;
+      text-align: center;
+    }
+    .sun-hours-big-line {
+      font-family: var(--ff-score-pct);
+      font-size: var(--fs-score-pct);
+      font-weight: var(--fw-score-pct);
+      line-height: 1.05;
+      letter-spacing: 0.02em;
+      font-synthesis: none;
+      margin: 0.15rem 0 0.1rem 0;
+    }
+    .sun-hours-big-line .sun-hours-lit,
+    .sun-hours-big-line .sun-hours-shade {
+      text-decoration: underline;
+      text-decoration-style: wavy;
+      text-decoration-color: currentColor;
+      text-decoration-thickness: 0.08em;
+      text-underline-offset: 0.12em;
+      -webkit-text-decoration-line: underline;
+      -webkit-text-decoration-style: wavy;
+    }
+    .sun-hours-lit {
+      color: #14532d;
+    }
+    .sun-hours-slash {
+      color: var(--clr-callout);
+      margin: 0 0.08em;
+    }
+    .sun-hours-shade {
+      color: #4a4a4a;
+    }
+    .sun-hours-label-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      width: 100%;
+      font-family: var(--ff-disambig);
+      font-size: var(--fs-disambig);
+      font-weight: 400;
+      line-height: 1.35;
+      letter-spacing: 0.01em;
+      color: var(--clr-disambig);
+      text-align: left;
+    }
+    .sun-hours-label-lit {
+      flex: 1;
+      text-align: left;
+    }
+    .sun-hours-label-shade {
+      flex: 1;
+      text-align: right;
+    }
+    .sun-hours-sumnote {
+      margin: 0.5rem 0 0 0;
+      font-family: var(--ff-disambig);
+      font-size: var(--fs-disambig);
+      font-weight: 400;
+      line-height: 1.35;
+      letter-spacing: 0.01em;
+      color: var(--clr-disambig);
+      text-align: left;
+    }
+    #sunTimeProfile svg {
+      width: 100% !important;
+      height: auto !important;
+      display: block;
+    }
+    #selectionHint {
+      width: 100%;
+      margin: 0;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 140%;
+      color: #aa7300;
+    }
+    #selectedBlock .selection-step-callout {
+      width: 100%;
+      margin: 0;
+      font-family: 'Lato', system-ui, sans-serif;
+      font-size: 42px;
+      font-weight: 300;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      color: #1a1a1a;
+    }
+    #selectedBlock .selection-step-actions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 0;
+    }
+    #selectedBlock #selectionHint {
+      margin: 0;
     }
     #selectedStep2Block {
       display: flex;
@@ -204,23 +1142,27 @@
       flex-wrap: wrap;
     }
     #selectedStep2Block .sides-label {
-      font-size: 0.9rem;
-      color: #57534e;
+      font-family: var(--ff-disambig);
+      font-size: var(--fs-disambig);
+      font-weight: 400;
+      color: var(--clr-disambig);
     }
     #selectedStep2Block .sides-name {
-      font-size: 1rem;
-      font-weight: 600;
-      color: #1a1a1a;
+      font-family: var(--ff-disambig);
+      font-size: var(--fs-disambig);
+      font-weight: 400;
+      color: var(--clr-disambig);
       flex: 1;
       min-width: 0;
     }
     #selectedStep2Block .muuda-btn {
       padding: 0.4rem 0.75rem;
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: #57534e;
+      font-family: var(--ff-ui);
+      font-size: var(--fs-btn);
+      font-weight: var(--fw-btn);
+      color: var(--clr-meta);
       background: transparent;
-      border: 1px solid #a16207;
+      border: 1px solid var(--clr-accent-focus);
       border-radius: 6px;
       cursor: pointer;
       transition: background 0.15s, color 0.15s;
@@ -232,98 +1174,603 @@
     #windowStep p {
       margin-bottom: 0.75rem;
     }
-    #windowStep .cta-sun {
+    .cta-sun {
       width: 100%;
-      padding: 0.65rem 1.25rem;
+      padding: 12px 14px;
       border-radius: 8px;
-      border: none;
-      background: #1a1a1a;
-      color: #f5f5f5;
-      font-size: 0.9rem;
-      font-weight: 600;
+      border: 1px solid #9ca3af;
+      background: #fff;
+      color: #1a1a1a;
+      font-family: 'Raleway', system-ui, sans-serif;
+      font-size: 16px;
+      font-weight: 400;
       cursor: pointer;
+      text-align: left;
     }
-    #windowStep .cta-sun:hover {
-      background: #333;
+    .cta-sun.ready {
+      border-color: #57534e;
+      background: #fff;
+      color: #1a1a1a;
+    }
+    .cta-sun.ready:hover {
+      background: #fff;
     }
     .message {
       margin-top: 0.5rem;
-      font-size: 0.875rem;
-      color: #57534e;
+      font-family: var(--ff-disambig);
+      font-size: var(--fs-disambig);
+      font-weight: 400;
+      line-height: 1.35;
+      color: var(--clr-disambig);
+    }
+    .message:empty {
+      display: none;
+      margin-top: 0;
     }
     .message.error { color: #b91c1c; }
     .stats {
       margin-top: 0.25rem;
-      font-size: 0.875rem;
-      color: #333;
+      font-family: var(--ff-meta);
+      font-size: var(--fs-meta);
+      font-weight: 400;
+      line-height: 1.45;
+      color: var(--clr-stats);
       white-space: normal;
+    }
+    .stats:empty {
+      display: none;
+      margin-top: 0;
     }
     .window-toggle { background: none; border: none; }
     .window-toggle-dot:hover { filter: brightness(1.1); }
     .window-toggle-sun:hover { filter: drop-shadow(0 0 2px #fff) brightness(1.15); }
+
+    /* Static footprint on analysis slide 1: no box fill — only outline, wall lines, toggles */
+    .panel-footprint-burn {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: min(260px, 44vw);
+      margin: 0 auto 0.85rem;
+      background: transparent;
+      position: relative;
+      overflow: visible;
+      flex-shrink: 0;
+    }
+    .panel-footprint-burn svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    .panel-footprint-burn .pf-outline {
+      fill: none;
+      stroke: #111827;
+      stroke-width: 1.35;
+      vector-effect: non-scaling-stroke;
+      pointer-events: none;
+    }
+    .panel-footprint-burn .pf-seg {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      pointer-events: none;
+      vector-effect: non-scaling-stroke;
+    }
+    .panel-footprint-burn [data-panel-toggle-wrap] {
+      pointer-events: auto;
+      overflow: visible;
+    }
+    .panel-footprint-burn [data-panel-toggle-wrap] button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      border-radius: 999px;
+    }
+    .panel-footprint-burn [data-panel-toggle-wrap] button:focus-visible {
+      outline: 2px solid #1a1a1a;
+      outline-offset: 2px;
+    }
+
+    /* Analysis results: horizontal scroll-snap deck + dots (all viewports) */
+    .analysis-deck {
+      display: none;
+      width: 100%;
+      margin-top: 0.25rem;
+    }
+    .analysis-deck-viewport {
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .analysis-deck-viewport::-webkit-scrollbar {
+      display: none;
+    }
+    .analysis-deck-track {
+      display: flex;
+      flex-direction: row;
+      width: 100%;
+    }
+    .analysis-slide {
+      flex: 0 0 100%;
+      min-width: 0;
+      scroll-snap-align: start;
+      box-sizing: border-box;
+    }
+    .analysis-slide-inner {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .analysis-linear-slide #sunQuadrants {
+      display: block;
+      list-style: none;
+      padding: 0;
+      margin: 0.35rem 0 0.5rem 0;
+      font-family: var(--ff-disambig);
+      font-size: var(--fs-disambig);
+      line-height: 1.35;
+      color: var(--clr-disambig);
+    }
+    .analysis-linear-slide #lightStory {
+      margin-top: 0;
+      margin-bottom: 0.25rem;
+    }
+    .analysis-deck-dots {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.45rem;
+      margin-top: 0.55rem;
+    }
+    .analysis-deck-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      border: none;
+      padding: 0;
+      background: rgba(0, 0, 0, 0.22);
+      cursor: pointer;
+    }
+    .analysis-deck-dot[aria-current="true"] {
+      background: #1a1a1a;
+    }
+
+  </style>
+  <!-- Last in head: explicit stacks + !important so third-party CSS cannot flatten typography -->
+  <style id="sun-typography-lock">
+    .panel h2.callout,
+    #selectedBlock .selection-step-callout {
+      font-family: 'Lato', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+      font-size: 56px !important;
+      font-weight: 300 !important;
+      line-height: 1.08 !important;
+      color: #1a1a1a !important;
+    }
+    #selectedBlock .selection-step-callout {
+      font-size: 42px !important;
+      font-weight: 300 !important;
+      line-height: 1.12 !important;
+      letter-spacing: -0.02em !important;
+    }
+    #step1Block .step1-callout {
+      font-family: 'Lato', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+      font-size: 42px !important;
+      font-weight: 300 !important;
+      line-height: 1.12 !important;
+      letter-spacing: -0.02em !important;
+      color: #1a1a1a !important;
+    }
+    #step1Block .step1-callout .callout-valgus {
+      color: #ffffff !important;
+      font-weight: 700 !important;
+    }
+    #step1Block .step1-callout .callout-vari {
+      color: #1a1a1a !important;
+      font-weight: 700 !important;
+    }
+    .light-aggregate-score .score-verdict {
+      font-family: 'Lato', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+      font-size: 56px !important;
+      font-weight: 700 !important;
+      line-height: 1.08 !important;
+    }
+    .light-aggregate-score .score-line {
+      font-family: 'Caveat', 'Bradley Hand', 'Segoe Print', cursive !important;
+      font-size: 48pt !important;
+      font-weight: 700 !important;
+      line-height: 1.02 !important;
+      text-decoration: underline !important;
+      text-decoration-style: wavy !important;
+      text-decoration-color: currentColor !important;
+      text-decoration-thickness: 0.08em !important;
+      text-underline-offset: 0.12em !important;
+      -webkit-text-decoration-line: underline !important;
+      -webkit-text-decoration-style: wavy !important;
+    }
+    .light-aggregate-score .score-note {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+      font-size: 16pt !important;
+      font-weight: 400 !important;
+      line-height: 1.35 !important;
+      color: var(--clr-disambig) !important;
+    }
+    .sun-hours-big-line {
+      font-family: 'Caveat', 'Bradley Hand', 'Segoe Print', cursive !important;
+      font-size: 48pt !important;
+      font-weight: 700 !important;
+      line-height: 1.05 !important;
+    }
+    .sun-hours-big-line .sun-hours-lit,
+    .sun-hours-big-line .sun-hours-shade {
+      text-decoration: underline !important;
+      text-decoration-style: wavy !important;
+      text-decoration-color: currentColor !important;
+      text-decoration-thickness: 0.08em !important;
+      text-underline-offset: 0.12em !important;
+      -webkit-text-decoration-line: underline !important;
+      -webkit-text-decoration-style: wavy !important;
+    }
+    .sun-hours-label-row,
+    .sun-hours-sumnote {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+      font-size: 16pt !important;
+      font-weight: 400 !important;
+      line-height: 1.35 !important;
+      color: var(--clr-disambig) !important;
+    }
+    /* Body / disambiguation prose: Inter 16pt, --clr-disambig */
+    #lightStory,
+    #sunGraphDescription,
+    .analysis-linear-slide #sunQuadrants,
+    #selectionHint,
+    #windowStep p,
+    #panelStep4Wrap .panel > p,
+    #selectedStep2Block .sides-label,
+    #selectedStep2Block .sides-name,
+    #lightDescription,
+    #lightScore {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+      font-size: 16pt !important;
+      font-weight: 400 !important;
+      line-height: 1.35 !important;
+      color: var(--clr-disambig) !important;
+    }
+    #step1Block .hero-panel-lead {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+      font-size: 16px !important;
+      font-weight: 400 !important;
+      line-height: 140% !important;
+      color: #aa7300 !important;
+    }
+    #selectedBlock #selectionHint {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+      font-size: 16px !important;
+      font-weight: 400 !important;
+      line-height: 140% !important;
+      color: #aa7300 !important;
+    }
+    #daySummaryHours {
+      font-family: 'Lato', system-ui, sans-serif !important;
+      font-size: 42px !important;
+      font-weight: 700 !important;
+      line-height: 1.12 !important;
+      color: #ffffff !important;
+      letter-spacing: 0.01em !important;
+    }
+    #daySummaryPlaceholder {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+      font-size: 16px !important;
+      font-weight: 400 !important;
+      line-height: 140% !important;
+      color: #aa7300 !important;
+    }
+    .panel p {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+      font-size: 16pt !important;
+      font-weight: 400 !important;
+      line-height: 1.35 !important;
+      color: var(--clr-disambig) !important;
+    }
+    /* Secondary UI copy: not body text */
+    #step1Block .show-intro-btn {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+      font-size: 0.875rem !important;
+      font-weight: 400 !important;
+      line-height: 1.45 !important;
+      color: var(--clr-meta) !important;
+    }
+    #step1Block .step1-map-link,
+    .selected-back-btn,
+    .selected-header-meta,
+    .selected-header-meta .address-name {
+      font-family: 'Raleway', system-ui, sans-serif !important;
+      font-size: 14px !important;
+      font-weight: 300 !important;
+      line-height: 140% !important;
+      color: #1a1a1a !important;
+      text-decoration: none !important;
+    }
+    #step1Block .show-intro-btn:hover {
+      color: #1a1a1a !important;
+    }
+    #step1Block .step1-map-link:hover,
+    .selected-back-btn:hover,
+    .selected-close-btn:hover {
+      color: #000 !important;
+    }
+    .message:not(.error) {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+      font-size: 0.875rem !important;
+      font-weight: 400 !important;
+      line-height: 1.45 !important;
+      color: var(--clr-meta) !important;
+    }
+    .stats {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+      font-size: 0.875rem !important;
+      font-weight: 400 !important;
+      line-height: 1.45 !important;
+      color: var(--clr-stats) !important;
+    }
+    .row input[type="text"] {
+      font-family: 'Lato', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+      font-size: 1rem !important;
+      font-weight: 400 !important;
+    }
+    #step1Block .step1-address-field input[type="text"] {
+      font-family: 'Raleway', system-ui, sans-serif !important;
+      font-size: 16px !important;
+      font-weight: 400 !important;
+    }
+    .row input[type="text"]::placeholder,
+    #step1Block .step1-address-field input[type="text"]::placeholder {
+      font-family: 'Raleway', system-ui, sans-serif !important;
+      font-size: 16px !important;
+      color: #737373 !important;
+      opacity: 1 !important;
+    }
+    .row button,
+    #selectedStep2Block .muuda-btn {
+      font-family: 'Lato', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+      font-size: 0.9rem !important;
+      font-weight: 600 !important;
+    }
+    .light-aggregate-score.score-band-great .score-line,
+    .light-aggregate-score.score-band-great .score-verdict {
+      color: #14532d !important;
+    }
+    .light-aggregate-score.score-band-mid .score-line,
+    .light-aggregate-score.score-band-mid .score-verdict {
+      color: #1a1a1a !important;
+    }
+    .light-aggregate-score.score-band-low .score-verdict {
+      color: #6a6a6a !important;
+    }
+    .light-aggregate-score.score-band-low .score-line {
+      color: #4a4a4a !important;
+    }
+    .sun-hours-lit {
+      color: #14532d !important;
+    }
+    .sun-hours-slash {
+      color: #1a1a1a !important;
+    }
+    .sun-hours-shade {
+      color: #4a4a4a !important;
+    }
   </style>
 </head>
 <body>
   <div id="map"></div>
+  <div class="sun-header-badge" aria-hidden="true">
+    <img src="Logo.svg" alt="">
+  </div>
 
-  <div class="panel-wrapper">
-    <div class="panel">
-      <div id="step1Block">
-        <h2>Vali hoone</h2>
-        <p>1. Sisesta aadress (nt. Raua 24) ja vajuta „Näita“ – kaart zoombib hoonele ja tõstab selle esile. Või klõpsa otse kaardil hoonet.</p>
-        <div class="row">
-          <input
-            type="text"
-            id="address"
-            placeholder="Alustamiseks sisesta aadress"
-            autocomplete="off"
-            enterkeyhint="search"
-          >
-          <button type="button" id="search">Näita</button>
+    <div class="panel-wrapper">
+    <div class="panel panel-root">
+      <div class="panel-content">
+      <div id="step1Block" class="step1-panel-stack">
+        <header class="step1-panel-header" aria-label="Paneel">
+          <div class="step1-drag-icon" aria-hidden="true">
+            <div class="step1-drag-icon__row">
+              <span></span><span></span><span></span>
+            </div>
+            <div class="step1-drag-icon__row">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+          <div class="step1-header-actions">
+            <button type="button" id="step1MobileToggleBtn" class="step1-mobile-toggle" aria-label="Minimeeri paneel">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M3 5.25L7 9L11 5.25" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <button type="button" id="showIntroBtn" class="show-intro-btn">Näita pealkirja uuesti</button>
+          </div>
+        </header>
+        <div class="step1-panel-body">
+          <div class="step1-panel-content">
+            <h1 id="heading-purpose" class="step1-callout">
+              Millal on <strong class="callout-valgus">valgus</strong><br>
+              või <strong class="callout-vari">vari</strong>?
+            </h1>
+            <p class="hero-panel-lead">Lihtne tööriist, mis aitab mõista, millal ja kui kaua on korteris pime.</p>
+            <div class="step1-panel-form">
+              <div id="step1AddressRow" class="step1-address-field">
+                <input
+                  type="text"
+                  id="address"
+                  placeholder="alustamiseks sisesta aadress"
+                  autocomplete="off"
+                  enterkeyhint="search"
+                >
+                <button type="button" id="search" class="step1-address-search" title="Otsi" aria-label="Otsi">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    <path d="m10.5 10.5 3.25 3.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <footer class="step1-panel-footer">
+            <a id="chooseMapModeLink" class="step1-map-link" href="sun2.html">Või vali hoone kaardilt</a>
+          </footer>
         </div>
       </div>
       <div id="selectedBlock" style="display:none;">
-        <span class="address-label">Aadress:</span>
-        <span id="selectedAddress" class="address-name"></span>
-        <button type="button" id="muudaBtn" class="muuda-btn">muuda</button>
+        <div class="selected-panel-stack">
+          <header class="selected-panel-header" aria-label="Valitud hoone päis">
+            <div class="selected-drag-icon" aria-hidden="true">
+              <div class="selected-drag-icon__row">
+                <span></span><span></span><span></span>
+              </div>
+              <div class="selected-drag-icon__row">
+                <span></span><span></span><span></span>
+              </div>
+            </div>
+            <button type="button" id="selectedMobileToggleBtn" class="step1-mobile-toggle selected-mobile-toggle" aria-label="Minimeeri paneel">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M3 5.25L7 9L11 5.25" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div class="selected-header-meta">
+              <span id="selectedAddress" class="address-name"></span>
+              <button type="button" id="muudaBtn" class="selected-close-btn" aria-label="Eemalda valik">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M3 3L11 11" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+                  <path d="M11 3L3 11" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+          </header>
+          <div class="selected-panel-body">
+            <div class="selected-panel-content">
+              <h2 id="selectionStepCallout" class="selection-step-callout">Vali akendega küljed.</h2>
+              <p id="selectionHint">Vali üks või mitu külge klõpsates ringikesele.</p>
+              <div id="selectionStepActions" class="selection-step-actions"></div>
+              <div id="daySummaryBlock" class="day-summary-block">
+                <h2 id="daySummaryTitle" class="selection-step-callout day-summary-title">
+                  <button type="button" id="daySummaryDateBtn" class="day-summary-date-btn">Täna</button>
+                  jõuab sellesse korterisse:
+                </h2>
+                <div class="day-summary-hours-row">
+                  <div id="daySummaryGauge" class="day-summary-gauge" style="--fill:0;">
+                    <div id="daySummaryGaugeFill" class="day-summary-gauge-fill"></div>
+                    <img src="Logo.svg" alt="" aria-hidden="true">
+                  </div>
+                  <p id="daySummaryHours" class="day-summary-hours">0.0h valgust.</p>
+                </div>
+                <p id="daySummaryPlaceholder" class="day-summary-placeholder">Placeholder tekst Inter 16 stiilis.</p>
+                <input type="date" id="daySummaryDatePicker" class="day-summary-date-picker" />
+              </div>
+            </div>
+            <footer class="selected-panel-footer">
+              <button type="button" id="selectedBackBtn" class="selected-back-btn" aria-label="Tagasi">
+                <span aria-hidden="true">←</span>
+                <span>Tagasi</span>
+              </button>
+            </footer>
+          </div>
+        </div>
+        <div id="analysisDeck" class="analysis-deck" aria-label="Analüüsi tulemused">
+          <div id="analysisDeckViewport" class="analysis-deck-viewport">
+            <div class="analysis-deck-track">
+              <div class="analysis-slide" data-analysis-slide="0">
+                <div id="analysisDeckSlideDetails" class="analysis-slide-inner">
+                  <div id="panelFootprintBurn" class="panel-footprint-burn" aria-label="Hoone joonis (sama valik nagu kaardil)"></div>
+                </div>
+              </div>
+              <div class="analysis-slide" data-analysis-slide="1">
+                <div class="analysis-slide-inner">
+                  <div id="lightAggregateScore" class="light-aggregate-score"></div>
+                  <div
+                    id="sunReportGraphic"
+                    class="sun-report-graphic-wrap"
+                    aria-label="Aastane päikesevalguse jaotus"
+                  >
+                    <div id="sunReportGraphicMount" class="sun-report-graphic-frame"></div>
+                  </div>
+                  <p id="sunGraphDescription"></p>
+                </div>
+              </div>
+              <div class="analysis-slide" data-analysis-slide="2">
+                <div class="analysis-slide-inner">
+                  <div id="lightAggregateScoreB" class="light-aggregate-score"></div>
+                  <div
+                    id="sunHoursSplitWrap"
+                    class="sun-hours-split-wrap"
+                    aria-label="Aastased tunnid valguses ja varjus"
+                  >
+                    <div id="sunHoursSplitMount" class="sun-hours-split-frame"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="analysis-slide" data-analysis-slide="3">
+                <div class="analysis-slide-inner analysis-linear-slide">
+                  <div id="lightStory"></div>
+                  <ul id="sunQuadrants">
+                    <li id="sunQMorningNoon"></li>
+                    <li id="sunQAfternoon"></li>
+                    <li id="sunQEvening"></li>
+                  </ul>
+                  <div id="sunTimeProfile" aria-label="Päevane päikesejaotus"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="analysisDeckDots" class="analysis-deck-dots"></div>
+        </div>
       </div>
       <div id="msg" class="message"></div>
       <div id="stats" class="stats"></div>
+      </div>
     </div>
 
     <div id="panelStep2Wrap" class="panel-step2-wrap" style="display:none;">
       <div id="panelStep2" class="panel">
         <div id="step2Block">
           <div id="windowStep">
-            <p><strong>2. Vali küljed, kus on aknad.</strong> Klõpsa kaardil külje märgistuse peal (tühi ring = külg, päike = aknad sellel küljel).</p>
-            <button type="button" id="calcSunBtn" class="cta-sun">Kinnita valik</button>
+            <h2 class="callout">Vali akendega küljed</h2>
+            <p>Klõpsa kaardil külje märgistuse peal (ringike).</p>
+            <button type="button" id="calcSunBtn" class="cta-sun">Kinnita valik ja analüüsi</button>
             <div id="windowStepMsg" class="message"></div>
           </div>
         </div>
         <div id="selectedStep2Block" style="display:none;">
-          <span class="sides-label">Valgus:</span>
-          <span id="selectedSidesLabel" class="sides-name"></span>
-          <button type="button" id="muudaStep2Btn" class="muuda-btn">muuda</button>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:0.35rem;margin-top:0.75rem;">
-          <input type="date" id="date" style="padding:0.4rem 0.6rem;border-radius:8px;border:1px solid #e5e5e5;font-size:0.85rem;width:auto;">
-          <label for="timeSlider" style="font-size:0.8rem;color:#57534e;display:flex;align-items:center;gap:0.4rem;">
-            <span id="timeLabel">Kell: nüüd</span>
-          </label>
-          <input type="range" id="timeSlider" min="0" max="1" step="0.01" value="0" style="width:100%;">
+          <p id="lightDescription" class="sides-name" style="display:none;"></p>
+          <p id="lightScore" class="sides-name" style="display:none;margin-top:0.25rem;"></p>
         </div>
       </div>
     </div>
 
-    <div id="panelStep3Wrap" class="panel-step2-wrap" style="display:none;">
+    <div id="panelStep4Wrap" class="panel-step2-wrap" style="display:none;">
       <div class="panel">
-        <p><strong>3. Kui palju päikest?</strong></p>
-        <p id="sunSummaryLine" class="panel-placeholder"></p>
-        <ul id="sunQuadrants" style="list-style:none;padding:0;margin:0.5rem 0 0 0;font-size:0.875rem;color:#444;">
-          <li id="sunQMorningNoon"></li>
-          <li id="sunQAfternoon"></li>
-          <li id="sunQEvening"></li>
-        </ul>
+        <p><strong>Valgusprofiil:</strong></p>
+        <div style="display:none;flex-direction:column;gap:0.35rem;margin:0.25rem 0 0.75rem 0;">
+          <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+            <input type="date" id="date" style="padding:0.4rem 0.6rem;border-radius:8px;border:1px solid #e5e5e5;font-size:0.85rem;width:auto;">
+            <label for="timeSlider" style="font-size:0.8rem;color:#57534e;display:flex;align-items:center;gap:0.4rem;">
+              <span id="timeLabel">Kell: nüüd</span>
+            </label>
+          </div>
+          <input type="range" id="timeSlider" min="0" max="1" step="0.01" value="0" style="width:100%;">
+        </div>
+        <div style="display:none;margin-top:0.6rem;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+          <button type="button" id="saveProfileBtn" class="cta-sun" style="padding:0.5rem 0.85rem;">Salvesta vaade</button>
+          <span id="saveProfileMsg" class="message muted" style="margin:0;"></span>
+        </div>
       </div>
     </div>
   </div>
@@ -331,6 +1778,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="https://unpkg.com/proj4@2.10.0/dist/proj4.js"></script>
   <script src="https://unpkg.com/suncalc@1.9.0/suncalc.js"></script>
+  <script src="sun-diagram-squiggle.js"></script>
   <script src="sun.js"></script>
 </body>
 </html>

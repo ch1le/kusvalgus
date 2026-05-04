@@ -9,9 +9,12 @@ import express from 'express';
 import cors from 'cors';
 import fetch from 'node-fetch';
 import proj4 from 'proj4';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 
 const app = express();
 app.use(cors());
+app.use(express.json({ limit: '1mb' }));
 app.use(express.static('public'));
 
 // EPSG:3301 Estonian Coordinate System of 1997 (Northing, Easting in metres)
@@ -23,6 +26,23 @@ proj4.defs(
 
 const GEOCODER_URL = 'https://inaadress.maaamet.ee/geocoder-api/api/online';
 const WFS_URL = 'https://gsavalik.envir.ee/geoserver/etak/wfs';
+const SAVED_PROFILES_FILE = path.join(process.cwd(), 'public', 'saved-profiles.json');
+
+async function readSavedProfilesFile() {
+  try {
+    const raw = await fs.readFile(SAVED_PROFILES_FILE, 'utf8');
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    // Missing/invalid file -> treat as empty.
+    return [];
+  }
+}
+
+async function writeSavedProfilesFile(list) {
+  const safe = Array.isArray(list) ? list : [];
+  await fs.writeFile(SAVED_PROFILES_FILE, JSON.stringify(safe, null, 2), 'utf8');
+}
 
 /**
  * Transform a polygon from EPSG:3301 (x=Easting, y=Northing) to WGS84 [lon, lat].
@@ -277,6 +297,190 @@ app.get('/api/buildingByPoint', async (req, res) => {
     res.status(500).json({
       error: err.message || 'Server error',
     });
+  }
+});
+
+/**
+ * GET /api/buildingsNearby?lat=...&lon=...&radius=200
+ * Returns nearby building footprints + heights within a radius.
+ * - Filters out small footprints (area < 200 m^2)
+ * - Height fallback: 12m
+ * - Returned footprint ring is in EPSG:3301 (for fast projected geometry on the client)
+ */
+app.get('/api/buildingsNearby', async (req, res) => {
+  const lat = parseFloat(req.query.lat);
+  const lon = parseFloat(req.query.lon);
+  const radius = Number.isFinite(parseFloat(req.query.radius))
+    ? parseFloat(req.query.radius)
+    : 200;
+
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+    return res.status(400).json({ error: 'Missing or invalid lat/lon' });
+  }
+
+  function getAdsOid(props) {
+    if (!props) return null;
+    const keys = Object.keys(props);
+    const key = keys.find((k) => /ads_oid/i.test(k));
+    return key ? String(props[key]) : null;
+  }
+
+  function getHeightMeters(props) {
+    if (!props) return 12;
+    let bestMeters = 0;
+    let bestWeight = -1;
+    Object.keys(props).forEach((k) => {
+      const v = parseFloat(props[k]);
+      if (!isFinite(v)) return;
+
+      const keyLower = String(k).toLowerCase();
+      if (!/korgus|kõrgus|height/i.test(keyLower)) return;
+
+      // WFS also includes `korgusallika_id` which is an ID (not a height).
+      if (/allika/i.test(keyLower) && !keyLower.includes('height')) return;
+
+      let meters = v;
+      if (keyLower.includes('_m')) {
+        meters = v;
+      } else {
+        if (v >= 150 && v <= 450) meters = v / 10; // decimeters
+        else if (v >= 15000 && v <= 45000) meters = v / 1000; // millimeters
+      }
+
+      if (meters < 2 || meters > 300) return;
+
+      // Prefer explicit meters fields over ambiguous ones.
+      const weight = keyLower.includes('_m') ? 100 : keyLower.includes('korgus') ? 70 : 50;
+      if (weight > bestWeight || (weight === bestWeight && meters > bestMeters)) {
+        bestWeight = weight;
+        bestMeters = meters;
+      }
+    });
+    return bestWeight >= 0 ? bestMeters : 12;
+  }
+
+  function ringAreaM2(ring) {
+    // ring: [[x,y], ...] in EPSG:3301, x=easting, y=northing
+    if (!Array.isArray(ring) || ring.length < 4) return 0;
+    let area2 = 0;
+    for (let i = 0; i < ring.length - 1; i++) {
+      const p1 = ring[i];
+      const p2 = ring[i + 1];
+      area2 += p1[0] * p2[1] - p2[0] * p1[1];
+    }
+    return Math.abs(area2) / 2;
+  }
+
+  try {
+    const [x3301, y3301] = proj4('WGS84', 'EPSG:3301', [lon, lat]);
+    const size = radius;
+    const bbox = `${x3301 - size},${y3301 - size},${x3301 + size},${y3301 + size},EPSG:3301`;
+
+    const wfsParams = new URLSearchParams({
+      service: 'WFS',
+      version: '2.0.0',
+      request: 'GetFeature',
+      typeNames: 'etak:e_401_hoone_ka',
+      bbox,
+      outputFormat: 'application/json',
+    });
+
+    const wfsRes = await fetch(`${WFS_URL}?${wfsParams}`);
+    if (!wfsRes.ok) {
+      return res.status(502).json({
+        error: 'WFS request failed',
+        status: wfsRes.status,
+      });
+    }
+    const wfs = await wfsRes.json();
+
+    const features = Array.isArray(wfs.features) ? wfs.features : [];
+    const buildings = [];
+
+    for (const feature of features) {
+      const props = feature.properties || {};
+      const geom = feature.geometry;
+      if (!geom || geom.type !== 'Polygon' || !geom.coordinates) continue;
+      const rings = geom.coordinates;
+      const outer = rings[0];
+      if (!Array.isArray(outer) || outer.length < 4) continue;
+
+      // Filter small footprints
+      const area = ringAreaM2(outer);
+      if (area < 200) continue;
+
+      const height = getHeightMeters(props);
+      const id = getAdsOid(props) || props.ogc_fid || null;
+
+      // Return projected ring for fast occlusion
+      const ringWgs84 = outer.map(([x3301, y3301]) => {
+        const [lon, lat] = proj4('EPSG:3301', 'WGS84', [x3301, y3301]);
+        return [lat, lon];
+      });
+      buildings.push({
+        id,
+        height,
+        footprint3301: outer,
+        footprintWgs84: ringWgs84,
+      });
+    }
+
+    res.json({ buildings });
+  } catch (err) {
+    console.error('/api/buildingsNearby error', err);
+    res.status(500).json({ error: err.message || 'Server error' });
+  }
+});
+
+/**
+ * GET /api/savedProfiles
+ * Returns saved profile snapshots persisted in project folder.
+ */
+app.get('/api/savedProfiles', async (_req, res) => {
+  try {
+    const list = await readSavedProfilesFile();
+    res.json({ profiles: list });
+  } catch (err) {
+    console.error('/api/savedProfiles error', err);
+    res.status(500).json({ error: err.message || 'Server error' });
+  }
+});
+
+/**
+ * POST /api/saveProfileSnapshot
+ * Persists one profile snapshot into project folder file.
+ */
+app.post('/api/saveProfileSnapshot', async (req, res) => {
+  try {
+    const record = req.body || {};
+    if (!record || typeof record !== 'object') {
+      return res.status(400).json({ error: 'Missing profile payload' });
+    }
+    if (!record.circularSvg || !record.timeSvg) {
+      return res.status(400).json({ error: 'Missing graph SVG content' });
+    }
+
+    const list = await readSavedProfilesFile();
+    const entry = {
+      id: record.id || Date.now(),
+      savedAt: record.savedAt || new Date().toISOString(),
+      address: record.address || '',
+      categoryValue: Number(record.categoryValue) || null,
+      categoryLabel: record.categoryLabel || '',
+      circularSvg: String(record.circularSvg || ''),
+      timeSvg: String(record.timeSvg || ''),
+      selectedHours:
+        record.selectedHours == null ? null : Number(record.selectedHours),
+      maxHours: record.maxHours == null ? null : Number(record.maxHours),
+    };
+
+    list.unshift(entry);
+    const trimmed = list.slice(0, 40);
+    await writeSavedProfilesFile(trimmed);
+    res.json({ ok: true, count: trimmed.length });
+  } catch (err) {
+    console.error('/api/saveProfileSnapshot error', err);
+    res.status(500).json({ error: err.message || 'Server error' });
   }
 });
 

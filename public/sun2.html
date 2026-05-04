@@ -4,7 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Päikeseprofiil</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Lato:wght@400;600;700;800&display=swap">
   <style>
+    :root {
+      --clr-disambig: #ca8a04;
+      --clr-accent: #ca8a04;
+      --clr-accent-focus: #a16207;
+      --clr-meta: #3f3a36;
+    }
     * { box-sizing: border-box; }
     html, body {
       margin: 0;
@@ -22,6 +29,89 @@
       width: 100vw;
       height: 100vh;
       z-index: 0;
+      pointer-events: none;
+      background:
+        /* Warm orange splotches (smaller, saturated; hero one sits behind copy) */
+        radial-gradient(
+          ellipse 26vw min(36vh, 320px) at 26% 50%,
+          rgba(255, 145, 72, 0.34) 0%,
+          rgba(255, 120, 48, 0.14) 44%,
+          transparent 62%
+        ),
+        radial-gradient(
+          circle 18vw at 76% 26%,
+          rgba(255, 154, 82, 0.26) 0%,
+          rgba(255, 130, 60, 0.1) 45%,
+          transparent 58%
+        ),
+        radial-gradient(
+          ellipse 22vw 20vh at 58% 76%,
+          rgba(251, 132, 55, 0.24) 0%,
+          rgba(255, 110, 45, 0.09) 48%,
+          transparent 58%
+        ),
+        radial-gradient(
+          circle 14vw at 14% 66%,
+          rgba(255, 176, 102, 0.22) 0%,
+          transparent 54%
+        ),
+        radial-gradient(
+          ellipse 16vw 14vh at 88% 52%,
+          rgba(255, 138, 68, 0.18) 0%,
+          transparent 52%
+        ),
+        radial-gradient(circle at 12% 18%, rgba(254, 240, 138, 0.8), transparent 55%),
+        radial-gradient(circle at 82% 30%, rgba(254, 240, 138, 0.75), transparent 55%),
+        radial-gradient(circle at 20% 82%, rgba(254, 240, 138, 0.7), transparent 55%),
+        radial-gradient(circle at 88% 78%, rgba(254, 240, 138, 0.65), transparent 55%),
+        radial-gradient(circle at 50% 10%, rgba(255, 255, 255, 0.9), transparent 60%),
+        radial-gradient(circle at 50% 90%, rgba(255, 255, 255, 0.9), transparent 60%);
+      background-color: #ffffff;
+      animation: bg-breathe 32s ease-in-out infinite alternate;
+    }
+    @keyframes bg-breathe {
+      0% {
+        background-position:
+          26% 50%,
+          76% 26%,
+          58% 76%,
+          14% 66%,
+          88% 52%,
+          0% 0%,
+          100% 0%,
+          0% 100%,
+          100% 100%,
+          50% 0%,
+          50% 100%;
+      }
+      50% {
+        background-position:
+          24% 48%,
+          74% 28%,
+          60% 74%,
+          16% 64%,
+          86% 50%,
+          5% 4%,
+          96% 8%,
+          4% 96%,
+          96% 92%,
+          50% 4%,
+          50% 96%;
+      }
+      100% {
+        background-position:
+          22% 52%,
+          78% 24%,
+          62% 78%,
+          12% 68%,
+          90% 54%,
+          8% 10%,
+          92% 12%,
+          6% 88%,
+          92% 88%,
+          50% 8%,
+          50% 92%;
+      }
     }
     /* Result bubbles – floating in background */
     .bubbles {
@@ -44,6 +134,7 @@
       cursor: pointer;
       transition: box-shadow 0.2s, transform 0.2s, border-color 0.2s;
       will-change: transform;
+      display: none; /* hide floating street/hour bubbles */
     }
     .bubbles .bubble:hover {
       border-color: rgba(253, 224, 71, 0.75);
@@ -65,87 +156,153 @@
       animation: none;
     }
 
-    /* Three main components */
-    .content {
+    /* Main content hero */
+    .hero {
       position: relative;
       z-index: 2;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 10vh 5vw 14vh;
+      max-width: 980px;
+      width: 100%;
+      color: #1a1a1a;
+      margin: 0 auto;
+    }
+    .hero-top {
+      width: min(920px, 100%);
+      display: flex;
       align-items: center;
       justify-content: center;
-      padding: 12vh 5vw 16vh;
+      gap: clamp(1rem, 3vw, 2.5rem);
+      margin: 0 auto 1rem auto;
+      flex-wrap: wrap;
     }
-    .panel {
-      max-width: 420px;
-      width: 100%;
-      background: #fef08a;
-      color: #1a1a1a;
-      padding: 1.5rem 1.5rem 2rem;
-      border-radius: 12px;
-      clip-path: polygon(
-        0 0, 2.5% 12px, 5% 0, 7.5% 12px, 10% 0, 12.5% 12px, 15% 0, 17.5% 12px, 20% 0, 22.5% 12px, 25% 0,
-        27.5% 12px, 30% 0, 32.5% 12px, 35% 0, 37.5% 12px, 40% 0, 42.5% 12px, 45% 0, 47.5% 12px, 50% 0,
-        52.5% 12px, 55% 0, 57.5% 12px, 60% 0, 62.5% 12px, 65% 0, 67.5% 12px, 70% 0, 72.5% 12px, 75% 0,
-        77.5% 12px, 80% 0, 82.5% 12px, 85% 0, 87.5% 12px, 90% 0, 92.5% 12px, 95% 0, 97.5% 12px, 100% 0,
-        100% 100%, 97.5% calc(100% - 12px), 95% 100%, 92.5% calc(100% - 12px), 90% 100%, 87.5% calc(100% - 12px), 85% 100%, 82.5% calc(100% - 12px), 80% 100%,
-        77.5% calc(100% - 12px), 75% 100%, 72.5% calc(100% - 12px), 70% 100%, 67.5% calc(100% - 12px), 65% 100%, 62.5% calc(100% - 12px), 60% 100%,
-        57.5% calc(100% - 12px), 55% 100%, 52.5% calc(100% - 12px), 50% 100%, 47.5% calc(100% - 12px), 45% 100%, 42.5% calc(100% - 12px), 40% 100%,
-        37.5% calc(100% - 12px), 35% 100%, 32.5% calc(100% - 12px), 30% 100%, 27.5% calc(100% - 12px), 25% 100%, 22.5% calc(100% - 12px), 20% 100%,
-        17.5% calc(100% - 12px), 15% 100%, 12.5% calc(100% - 12px), 10% 100%, 7.5% calc(100% - 12px), 5% 100%, 2.5% calc(100% - 12px), 0 100%
-      );
+    .hero-copy {
+      flex: 1 1 360px;
+      max-width: 560px;
+      min-width: 300px;
     }
-    .component {
-      margin-bottom: 0;
-    }
-    .component h2 {
-      font-size: 1.35rem;
-      font-weight: 700;
+    .hero-heading {
+      font-family: 'Lato', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-weight: 600;
       letter-spacing: 0.02em;
-      color: #1a1a1a;
-      margin: 0 0 0.75rem 0;
-    }
-    .component p {
-      font-size: 1rem;
-      line-height: 1.55;
+      font-size: clamp(42px, 6vw, 56px);
       margin: 0 0 1rem 0;
-      color: #333;
-      background: transparent;
-      padding: 0;
-      border-radius: 0;
+      line-height: 1.12;
     }
-    .component p:last-of-type {
-      margin-bottom: 1.25rem;
+    .hero-heading .hl-valgus {
+      color: #ffffff;
+      font-weight: 800;
+    }
+    .hero-heading .hl-vari {
+      color: #0a0a0a;
+      font-weight: 800;
+    }
+    .hero-row {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      margin: 0;
+      flex-wrap: wrap;
+    }
+    .hero-substack {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      font-family: 'Lato', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-weight: 700;
+      font-size: clamp(18px, 2.4vw, 24px);
+      line-height: 1.1;
+    }
+    .hero-substack span {
+      display: inline-block;
+    }
+    .hero-substack span.is-active {
+      color: #ffffff;
+      font-weight: 800;
+      opacity: 1;
+    }
+    .hero-substack span:not(.is-active) {
+      color: rgba(26, 26, 26, 0.55);
+      font-weight: 600;
+      opacity: 1;
+    }
+    .hero-diagram {
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      aspect-ratio: 1 / 1;
+      width: clamp(180px, 28vw, 300px);
+      flex: 0 0 auto;
+      pointer-events: none;
+    }
+    .hero-diagram #heroLightDiagram {
+      width: 100%;
+      height: 100%;
+    }
+    .hero-diagram svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hero-diagram #heroLightDiagram,
+    .hero-diagram #heroLightDiagram svg {
+      width: 100% !important;
+      height: 100% !important;
+    }
+    .hero-input-block {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      width: min(520px, calc(100% - 24px));
+      margin: 0;
+      text-align: left;
+      z-index: 3;
+      background: #f3df75;
+      border-radius: 20px;
+      color: #1a1a1a;
+      padding: 1.5rem 1.5rem 8px;
+      box-sizing: border-box;
     }
     .address-row {
       display: flex;
       gap: 0.5rem;
       align-items: center;
-      margin-bottom: 1.5rem;
+      margin-bottom: 0.75rem;
     }
     .address-row input {
       flex: 1;
       padding: 0.65rem 1rem;
+      font-family: 'Lato', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       font-size: 1rem;
       color: #1a1a1a;
       background: #fff;
-      border: 1px solid #ca8a04;
+      border: 1px solid var(--clr-accent);
       border-radius: 8px;
       outline: none;
     }
     .address-row input::placeholder {
+      font-family: 'Lato', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 1rem;
       color: #737373;
+      opacity: 1;
     }
     .address-row input:focus {
-      border-color: #a16207;
+      border-color: var(--clr-accent-focus);
     }
     .address-row button {
       padding: 0.65rem 1.25rem;
+      font-family: 'Lato', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       font-size: 0.9rem;
       font-weight: 600;
       color: #1a1a1a;
       background: #fff;
-      border: 1px solid #ca8a04;
+      border: 1px solid var(--clr-accent);
       border-radius: 8px;
       cursor: pointer;
       transition: background 0.15s, color 0.15s;
@@ -153,15 +310,28 @@
     .address-row button:hover {
       background: #fef9c3;
     }
+    .hero-input-block > p:not(.or-map) {
+      margin: 0 0 0.75rem 0;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 16pt;
+      font-weight: 400;
+      line-height: 1.35;
+      color: var(--clr-disambig);
+    }
     .or-map {
       margin-top: 0;
-      margin-bottom: 0;
+      margin-bottom: 0.75rem;
       padding-top: 0;
       text-align: left;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 0.875rem;
+      font-weight: 400;
+      color: var(--clr-meta);
     }
     .or-map a {
-      font-size: 0.875rem;
-      color: #57534e;
+      font-size: inherit;
+      font-family: inherit;
+      color: var(--clr-meta);
       text-decoration: underline;
       text-underline-offset: 0.2em;
       transition: color 0.15s;
@@ -169,6 +339,32 @@
     .or-map a:hover {
       color: #1a1a1a;
     }
+    @media (max-width: 760px) {
+      .hero {
+        padding-top: 8vh;
+      }
+      .hero-top {
+        gap: 0.85rem;
+      }
+      .hero-copy {
+        min-width: 0;
+      }
+      .hero-heading {
+        margin-bottom: 0.65rem;
+      }
+      .hero-row {
+        margin-bottom: 0.25rem;
+      }
+      .hero-diagram {
+        width: min(62vw, 260px);
+      }
+      .hero-input-block {
+        right: 12px;
+        bottom: 12px;
+        width: min(520px, calc(100% - 24px));
+      }
+    }
+    /* (saved profiles cards removed) */
   </style>
 </head>
 <body>
@@ -176,24 +372,63 @@
     <div class="bubbles" id="bubbles"></div>
   </div>
 
-  <main class="content">
-    <div class="panel">
-      <section class="component" aria-labelledby="heading-purpose">
-        <h2 id="heading-purpose">Miks see tööriist?</h2>
-        <p>Iga kinnisvarakuulutus ütleb: „Korter on valgusküllane!“</p>
-        <p>Kui sulle ainult sõnast ei piisa, saate mõne klikiga analüüsi korteri valgustingimustest.</p>
+  <section class="hero" aria-labelledby="heading-purpose">
+      <div class="hero-top">
+        <div class="hero-copy">
+          <h1 id="heading-purpose" class="hero-heading">Millal on <span class="hl-valgus">valgus</span> või <span class="hl-vari">vari</span>?</h1>
+          <div class="hero-row">
+            <p class="hero-substack">
+              <span data-light-label="valguskullane">Valgusküllane</span>
+              <span data-light-label="ohtu">Õhtupäike</span>
+              <span data-light-label="paeva">Päevapäike</span>
+              <span data-light-label="hommik">Hommikupäike</span>
+            </p>
+          </div>
+        </div>
+        <div class="hero-diagram" aria-hidden="true">
+          <div id="heroLightDiagram"></div>
+        </div>
+      </div>
+      <div class="hero-input-block">
+        <p>Lihtne tööriist, mis aitab mõista, millal ja kui kaua on mingis korteris pime.</p>
         <form class="address-row" id="addressForm" action="sun.html" method="get">
           <input type="text" name="address" id="address" placeholder="Alustamiseks sisesta aadress" autocomplete="off" enterkeyhint="go" required>
           <button type="submit">Näita</button>
         </form>
-        <p class="or-map"><a href="sun.html">Või vali hoone kaardilt</a></p>
-      </section>
-    </div>
-  </main>
+        <p class="or-map"><a href="sun.html" id="openMapLink">Või vali hoone kaardilt</a></p>
+      </div>
+  </section>
 
+  <script src="sun-diagram-squiggle.js"></script>
   <script>
     (function () {
       const bubblesEl = document.getElementById('bubbles');
+      const addressForm = document.getElementById('addressForm');
+      const openMapLink = document.getElementById('openMapLink');
+      const STEP1_ANCHOR_KEY = 'kusvalgusSunStep1AddressAnchor';
+
+      function storeStep1Anchor() {
+        if (!addressForm) return;
+        const rect = addressForm.getBoundingClientRect();
+        const payload = {
+          top: rect.top,
+          left: rect.left,
+          width: rect.width,
+          height: rect.height,
+          viewportW: window.innerWidth,
+          viewportH: window.innerHeight,
+          ts: Date.now(),
+        };
+        try {
+          sessionStorage.setItem(STEP1_ANCHOR_KEY, JSON.stringify(payload));
+        } catch (err) {
+          // Ignore storage issues silently; layout will fall back to defaults.
+        }
+      }
+
+      if (openMapLink) {
+        openMapLink.addEventListener('click', storeStep1Anchor);
+      }
 
       // Spoofed result bubbles: "Address – raw sunlight (h)"
       const spoofedResults = [
@@ -214,8 +449,16 @@
         bubble.setAttribute('data-address', item.address);
         bubble.setAttribute('data-hours', item.hours);
         bubble.innerHTML = '<span class="address">' + item.address + '</span> – <span class="hours">' + item.hours + 'h</span> ☀️';
-        bubble.style.left = (8 + (i * 11) % 84) + '%';
-        bubble.style.top = (12 + (i * 13) % 76) + '%';
+        // Position bubbles so they mostly avoid the central hero area.
+        let left = 8 + ((i * 11) % 84);
+        let top = 12 + ((i * 13) % 76);
+        // If bubble would land in the central band, nudge it outward.
+        if (left > 28 && left < 72 && top > 24 && top < 76) {
+          if (left < 50) left = 12;
+          else left = 84;
+        }
+        bubble.style.left = left + '%';
+        bubble.style.top = top + '%';
         bubble.style.animationDelay = (i * 0.7) + 's';
         bubble.addEventListener('click', function () {
           // Placeholder: when we have real data, show analysis result (e.g. modal or panel)
@@ -223,6 +466,325 @@
         });
         bubblesEl.appendChild(bubble);
       });
+
+      // Hero light diagram cycling between four fuzzy labels.
+      const diagramHost = document.getElementById('heroLightDiagram');
+      const labelSpans = Array.from(
+        document.querySelectorAll('.hero-substack span[data-light-label]')
+      );
+      const SAVED_PROFILES_KEY = 'kusvalgusSavedProfilesV1';
+
+      function angleInRange(deg, start, end) {
+        if (start <= end) return deg >= start && deg <= end;
+        return deg >= start || deg <= end; // wraps around 360
+      }
+
+      function edgeFade(deg, start, end, fadeDeg) {
+        const normDist = function (a, b) {
+          let d = Math.abs(a - b) % 360;
+          if (d > 180) d = 360 - d;
+          return d;
+        };
+        const dStart = normDist(deg, start);
+        const dEnd = normDist(deg, end);
+        const edge = Math.min(dStart, dEnd);
+        if (edge >= fadeDeg) return 1;
+        return Math.max(0, edge / fadeDeg);
+      }
+
+      /* Same geometry as sun.html annual diagram (280×280) so hero matches tool output. */
+      const DIAG_CX = 140;
+      const DIAG_CY = 140;
+      const DIAG_R = 110;
+
+      function polar(radius, deg) {
+        const rad = ((deg - 90) * Math.PI) / 180;
+        return { x: DIAG_CX + radius * Math.cos(rad), y: DIAG_CY + radius * Math.sin(rad) };
+      }
+
+      function arcWedgePath(startDeg, endDeg, radius) {
+        const p0 = polar(radius, startDeg);
+        const p1 = polar(radius, endDeg);
+        let sweep = endDeg - startDeg;
+        if (sweep < 0) sweep += 360;
+        const largeArc = sweep > 180 ? 1 : 0;
+        return (
+          'M ' +
+          DIAG_CX +
+          ' ' +
+          DIAG_CY +
+          ' L ' +
+          p0.x.toFixed(2) +
+          ' ' +
+          p0.y.toFixed(2) +
+          ' A ' +
+          radius +
+          ' ' +
+          radius +
+          ' 0 ' +
+          largeArc +
+          ' 1 ' +
+          p1.x.toFixed(2) +
+          ' ' +
+          p1.y.toFixed(2) +
+          ' Z'
+        );
+      }
+
+      function renderMiniLightDiagram(config) {
+        const binSize = 6;
+        const binCount = Math.floor(360 / binSize);
+        const radius = DIAG_R;
+        const fade = 12;
+        const litCount = new Array(binCount).fill(0);
+
+        function polarToXY(r, deg) {
+          const rad = ((deg - 90) * Math.PI) / 180;
+          return { x: DIAG_CX + r * Math.cos(rad), y: DIAG_CY + r * Math.sin(rad) };
+        }
+
+        for (let i = 0; i < binCount; i++) {
+          const startDeg = i * binSize;
+          const endDeg = (i + 1) * binSize;
+          const mid = (startDeg + endDeg) / 2;
+
+          let lit = 0;
+          (config.litRanges || []).forEach(function (r) {
+            if (!angleInRange(mid, r[0], r[1])) return;
+            const w = edgeFade(mid, r[0], r[1], fade);
+            if (w > lit) lit = w;
+          });
+
+          litCount[i] = lit;
+        }
+
+        const safeMaxLit = 1;
+        const buildSquiggle =
+          window.kusvalgusSunDiagram && window.kusvalgusSunDiagram.buildAnnualSunSquigglePaths;
+        const whitePaths =
+          typeof buildSquiggle === 'function'
+            ? buildSquiggle({
+                binCount,
+                binSize,
+                radius,
+                litCount,
+                safeMaxLit,
+                polarToXY,
+                rInner: 16,
+              })
+            : '';
+
+        const darkBins = new Array(binCount).fill(false);
+        (config.darkArcs || []).forEach(function (arc) {
+          const a0 = arc[0];
+          const a1 = arc[1];
+          for (let i = 0; i < binCount; i++) {
+            const mid = i * binSize + binSize / 2;
+            if (angleInRange(mid, a0, a1)) darkBins[i] = true;
+          }
+        });
+        const darkLitCount = litCount.map(function (v, i) {
+          if (!darkBins[i]) return 0;
+          return 1 - Math.max(0, Math.min(1, v));
+        });
+        let darkPaths = '';
+        if (typeof buildSquiggle === 'function') {
+          darkPaths = buildSquiggle({
+            binCount,
+            binSize,
+            radius,
+            litCount: darkLitCount,
+            safeMaxLit: 1,
+            polarToXY,
+            rInner: 16,
+            stroke: '#0a0a0a',
+            opacityFloor: 0.22,
+          });
+        } else {
+          (config.darkArcs || []).forEach(function (arc) {
+            const d = arcWedgePath(arc[0], arc[1], radius);
+            darkPaths += '<path d="' + d + '" fill="#000000" fill-opacity="0.3" stroke="none" />';
+          });
+        }
+
+        var annualTopCrop = 24;
+        var vb = '0 ' + annualTopCrop + ' 280 ' + (280 - annualTopCrop);
+        return (
+          '<svg viewBox="' + vb + '" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" role="img">' +
+          whitePaths +
+          darkPaths +
+          '</svg>'
+        );
+      }
+
+      const diagrams = {
+        // Unobstructed: light in all directions.
+        valguskullane: renderMiniLightDiagram({
+          litRanges: [[0, 360]],
+          darkArcs: []
+        }),
+        // Evening light bias.
+        ohtu: renderMiniLightDiagram({
+          litRanges: [[210, 360], [0, 35]],
+          darkArcs: [[95, 175]]
+        }),
+        // Midday/daylight bias.
+        paeva: renderMiniLightDiagram({
+          litRanges: [[305, 55]],
+          darkArcs: [[95, 155], [205, 265]]
+        }),
+        // Morning light bias.
+        hommik: renderMiniLightDiagram({
+          litRanges: [[120, 250]],
+          darkArcs: [[300, 40]]
+        })
+      };
+
+      const order = ['valguskullane', 'ohtu', 'paeva', 'hommik'];
+      let idx = 0;
+      let heroCycleTimer = null;
+
+      function setDiagram(key, svgOverride) {
+        if (!diagramHost) return;
+        diagramHost.innerHTML = svgOverride || diagrams[key] || '';
+        labelSpans.forEach((span) => {
+          if (span.getAttribute('data-light-label') === key) {
+            span.classList.add('is-active');
+          } else {
+            span.classList.remove('is-active');
+          }
+        });
+      }
+
+      function categoryValueToKey(v) {
+        if (v === 1) return 'valguskullane';
+        if (v === 2) return 'ohtu';
+        if (v === 3) return 'hommik';
+        if (v === 4) return 'paeva';
+        return null;
+      }
+
+      function startDefaultHeroCycle() {
+        if (!diagramHost || !labelSpans.length) return;
+        if (heroCycleTimer) clearInterval(heroCycleTimer);
+        idx = 0;
+        setDiagram(order[idx]);
+        heroCycleTimer = setInterval(function () {
+          idx = (idx + 1) % order.length;
+          setDiagram(order[idx]);
+        }, 2600);
+      }
+
+      function startSavedHeroCycle(savedList) {
+        if (!diagramHost || !labelSpans.length || !Array.isArray(savedList) || !savedList.length) {
+          startDefaultHeroCycle();
+          return;
+        }
+        function normalizeCircularSvg(svg) {
+          if (typeof svg !== 'string') return '';
+          // Saved SVGs may contain fixed height/width; normalize them to scale with CSS.
+          return svg
+            .replace(/height="[^"]*"/, 'height="100%"')
+            .replace(/width="[^"]*"/, 'width="100%"');
+        }
+
+        // One saved SVG per category (first wins); cycle always follows label order: 0→1→2→3.
+        const byKey = {};
+        savedList.forEach(function (item) {
+          const key = categoryValueToKey(Number(item.categoryValue));
+          if (!key || !item.circularSvg || byKey[key]) return;
+          byKey[key] = normalizeCircularSvg(item.circularSvg);
+        });
+
+        const heroItems = order.map(function (key) {
+          return { key: key, svg: byKey[key] || null };
+        });
+
+        if (heroCycleTimer) clearInterval(heroCycleTimer);
+        idx = 0;
+        setDiagram(heroItems[idx].key, heroItems[idx].svg);
+        heroCycleTimer = setInterval(function () {
+          idx = (idx + 1) % heroItems.length;
+          setDiagram(heroItems[idx].key, heroItems[idx].svg);
+        }, 2600);
+      }
+
+      async function loadSavedProfiles() {
+        // Prefer localStorage, fallback to project file via backend.
+        let list = [];
+        try {
+          const raw = localStorage.getItem(SAVED_PROFILES_KEY);
+          list = raw ? JSON.parse(raw) : [];
+          if (!Array.isArray(list)) list = [];
+        } catch (e) {
+          list = [];
+        }
+        if (list.length) return list;
+        try {
+          let resp = await fetch('/api/savedProfiles');
+          if (!resp.ok && resp.status === 404) {
+            resp = await fetch('/.netlify/functions/savedProfiles');
+          }
+          if (resp.ok) {
+            const data = await resp.json();
+            const profiles = Array.isArray(data?.profiles) ? data.profiles : [];
+            if (profiles.length) return profiles;
+          }
+        } catch (e) {
+          // continue to static fallback
+        }
+        try {
+          const resp = await fetch('/saved-profiles.json');
+          if (!resp.ok) return [];
+          const data = await resp.json();
+          return Array.isArray(data) ? data : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      async function hydrateHeroFromSaved() {
+        const list = await loadSavedProfiles();
+        if (!list.length) {
+          startDefaultHeroCycle();
+          return;
+        }
+        startSavedHeroCycle(list);
+      }
+
+      hydrateHeroFromSaved();
+
+      /* Refresh hero when profiles change (other tab) or user returns from sun.html. */
+      let heroHydrateDebounce = null;
+      function scheduleHeroHydrate() {
+        if (heroHydrateDebounce) clearTimeout(heroHydrateDebounce);
+        heroHydrateDebounce = setTimeout(function () {
+          heroHydrateDebounce = null;
+          hydrateHeroFromSaved();
+        }, 120);
+      }
+      window.addEventListener('storage', function (e) {
+        if (e.key === SAVED_PROFILES_KEY) scheduleHeroHydrate();
+      });
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') scheduleHeroHydrate();
+      });
+
+      function logHeroDiagramWidth() {
+        const el = document.querySelector('.hero-diagram');
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const expected = window.innerWidth * 0.2;
+        console.log(
+          '[sun2] hero-diagram width px:',
+          rect.width.toFixed(1),
+          '| expected 20vw px:',
+          expected.toFixed(1)
+        );
+      }
+
+      logHeroDiagramWidth();
+      window.addEventListener('resize', logHeroDiagramWidth);
     })();
   </script>
 </body>

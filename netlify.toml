@@ -3,6 +3,12 @@
   functions = "netlify/functions"
   command = ""
 
+# Site entry: päikeseprofiil (map-first)
+[[redirects]]
+  from = "/"
+  to = "/sun.html"
+  status = 302
+
 [[redirects]]
   from = "/api/building"
   to = "/.netlify/functions/building"
@@ -17,6 +23,21 @@
   from = "/api/buildingByPoint"
   to = "/.netlify/functions/buildingByPoint"
   status = 200
+
+[[redirects]]
+from = "/api/buildingsNearby"
+to = "/.netlify/functions/buildingsNearby"
+status = 200
+
+[[redirects]]
+from = "/api/savedProfiles"
+to = "/.netlify/functions/savedProfiles"
+status = 200
+
+[[redirects]]
+from = "/api/saveProfileSnapshot"
+to = "/.netlify/functions/saveProfileSnapshot"
+status = 200
 
 [functions]
   node_bundler = "esbuild"
